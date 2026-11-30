@@ -27,7 +27,7 @@ const RECENT_COLUMNS = (navigate) => [
     header: "ID",
     width: "80px",
     sortable: true,
-    className: "font-mono text-gray-500",
+    className: "font-mono text-gray-500 cursor-pointer",
     render: (r) => `#${r.id}`,
   },
   {
@@ -36,7 +36,8 @@ const RECENT_COLUMNS = (navigate) => [
     width: "35%",
     card: "title",
     sortable: true,
-    className: "font-medium text-gray-900",
+    className:
+      "font-medium text-gray-900 cursor-pointer hover:text-brand-600 transition-colors",
     render: (r) => r.name,
   },
   {
@@ -44,7 +45,7 @@ const RECENT_COLUMNS = (navigate) => [
     header: "Run by",
     width: "15%",
     sortable: true,
-    className: "text-gray-600",
+    className: "text-gray-600 cursor-pointer",
     render: (r) => r.runBy,
   },
   {
@@ -52,7 +53,7 @@ const RECENT_COLUMNS = (navigate) => [
     header: "Executed at",
     width: "180px",
     sortable: true,
-    className: "text-gray-600 whitespace-nowrap",
+    className: "text-gray-600 whitespace-nowrap cursor-pointer",
     render: (r) => r.executedAt,
   },
   {
@@ -61,6 +62,7 @@ const RECENT_COLUMNS = (navigate) => [
     width: "130px",
     sortable: true,
     card: "badge",
+    className: "cursor-pointer",
     render: (r) => <StatusBadge status={r.status} />,
   },
   {
@@ -70,11 +72,12 @@ const RECENT_COLUMNS = (navigate) => [
     width: "100px",
     render: (r) => (
       <button
+        type="button"
         onClick={(e) => {
           e.stopPropagation();
           navigate(`/runs/${r.id}`);
         }}
-        className="px-3 py-1.5 border border-gray-200 hover:border-brand-600 hover:text-brand-600 rounded-lg text-xs font-medium inline-flex items-center gap-1"
+        className="px-3 py-1.5 border border-gray-200 hover:border-brand-600 hover:text-brand-600 rounded-lg text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
       >
         <Eye size={14} /> Report
       </button>
