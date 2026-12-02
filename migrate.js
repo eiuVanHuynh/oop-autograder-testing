@@ -42,6 +42,8 @@ const migrationFiles = [
   "db/migrations/014_indexes.sql",
   // 015 thêm content/mime_type/token cho test_evidences (ảnh nằm trong DB, phục vụ qua /api/evidences/:token).
   "db/migrations/015_evidence_content.sql",
+  // 016 tạo bảng rerun_requests (role Dev xin chạy lại, Admin/Tester duyệt — SRS mục 4).
+  "db/migrations/016_rerun_requests.sql",
   // 017 nạp steps cho TC-22/28/29 và 4 template smoke cho SUT.
   "db/migrations/017_smoke_templates.sql",
 ];
