@@ -132,6 +132,19 @@ export const fetchRunLogs = async (runId, after = 0) => {
   };
 };
 
+// Backend cắt mỗi lần 500 dòng, nên báo cáo run dài phải hỏi tiếp theo nextAfter tới khi hết.
+export const fetchAllRunLogs = async (runId) => {
+  const lines = [];
+  let after = 0;
+  for (let i = 0; i < 100; i++) { // chặn vòng lặp vô hạn: tối đa ~50.000 dòng
+    const d = await fetchRunLogs(runId, after);
+    lines.push(...d.lines);
+    if (d.nextAfter === after) break;
+    after = d.nextAfter;
+  }
+  return { lines };
+};
+
 // POST /runs/:id/cancel -> 200. Run đã kết thúc thì 409.
 export const cancelRun = async (runId) => {
   await API.post(`/runs/${runId}/cancel`);

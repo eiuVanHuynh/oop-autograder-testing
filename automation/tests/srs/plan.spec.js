@@ -1,6 +1,6 @@
 const { test } = require('@playwright/test');
 const path = require('path');
-const { runStep } = require('../../../backend/src/services/runner/steps');
+const { runStep, caseGap } = require('../../../backend/src/services/runner/steps');
 
 // Diễn giải test_steps của từng test case trong kế hoạch của run.
 // Interprets each planned test case's test_steps.
@@ -24,6 +24,7 @@ for (const kase of plan.cases) {
   // Tiêu đề bắt đầu bằng mã test: reporter dò mã từ đây để ghi đúng dòng test_results.
   test(`${kase.code} - ${kase.title}`, async ({ page }) => {
     test.setTimeout((plan.timeout || 30000) * Math.max(1, kase.steps.length));
+    await caseGap();
     if (!kase.steps.length) throw new Error('test case không có bước nào trong test_steps');
 
     for (const step of [...kase.steps].sort((a, b) => a.step_order - b.step_order)) {

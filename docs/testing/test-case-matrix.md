@@ -6,13 +6,30 @@
 > **Bộ mã chuẩn: `TC-01` → `TC-31` (31 test case).** Các tài liệu cũ ghi "TC-01 → TC-44" là sai, đã được sửa.
 > `Source Reference` trỏ tới mục trong tài liệu đặc tả kỹ thuật của **SUT**, không phải `SRS.md` của repo này.
 
-## Trạng thái tự động hóa (cập nhật 17/10/2026)
+## Trạng thái tự động hóa (cập nhật 02/12/2026)
 
-| Nhóm | Test case | Spec Playwright | Steps/Data trong DB | Trạng thái |
-| --- | --- | --- | --- | --- |
-| Xác thực & Quản lý người dùng | TC-01 → TC-12, TC-31 | `automation/tests/auth/auth.spec.js` | `db/migrations/002_auth_steps_data.sql` | Đã có spec |
-| Nộp bài & Chấm điểm | TC-13 → TC-22 | `automation/tests/submission/submission.spec.js` | ⚠️ thiếu `003_submission_steps_data.sql` | Spec còn hard-code dữ liệu |
-| Quản lý của Giảng viên | TC-23 → TC-30 | ⚠️ chưa có (thư mục `automation/tests/lecturer/` chưa tạo) | `db/migrations/004_lecturer_steps_data.sql` | Có dữ liệu, thiếu spec |
+Mọi TC chạy qua **một** spec diễn giải chung `automation/tests/srs/plan.spec.js`, đọc `test_steps`/`test_data` từ DB.
+Steps nằm ở `010_seed_auth_postgres.sql` (TC-01, 02, 03, 04, 05, 07) và `017_smoke_templates.sql` (các TC còn lại).
+Từ vựng step: `NAVIGATE`, `FILL`, `CLICK`, `VERIFY`, `WAIT`, `UPLOAD`, `DOWNLOAD`; `{{num}}` trong target/data = 6 số cố định trong một lần chạy.
+
+| TC | Trạng thái | Kiểm được gì (và chưa kiểm được gì) |
+| --- | --- | --- |
+| 01, 02 | ready | Đăng nhập đúng, đăng nhập sai |
+| 03, 04, 05, 06, 07 | **bỏ qua**, chạy tay | Google không cho phép automation, và SUT local chưa gửi được mail (TC-06 trả `Server Busy`): `docs/manual-tests/` |
+| 08, 10, 11 | ready | Tự tạo user `2099{{num}}`, sửa tên / đặt mật khẩu, rồi xoá user. IRN 7 số của seed không sửa được (form đòi 10 số) |
+| 09 | ready | CSV ở Quarters chỉ **ghi danh** user có sẵn, không tạo tài khoản: SUT báo `5 not found in the system` |
+| 12 | ready | Khoá rồi khôi phục `2099002` |
+| 13, 14, 21, 22 | ready | Chọn lab, nộp `valid_full` (tổng 83/100), mở tab Declaration, trang lịch sử |
+| 15 | ready | Thư mục sai tên bị **từ chối cả bài** (`Invalid folder structure`), khác kỳ vọng "chỉ challenge sai bị 0 điểm" |
+| 14, 16–20 | ready | Rubric `AUTOTEST Lab 1` = Import solution từ `automation/fixtures/solution_lab1` + operational testcase `AUTOTEST isHonor` (`new Student("S1","An",3.5)` rồi `isHonor() == true`). Điểm: `valid_full` 83 (challenge 1 = 84); TC-16 MMD 45/100; TC-17 Declaration 90/100; TC-18 logic sai → 51/100; TC-19 thiếu diagram → 66/100; TC-20 thiếu challenge_2 → 0/100, tổng 42 |
+| 23, 24, 25 | ready | Tạo/xoá lab; class + field; quan hệ MMD; đều lưu và xoá lab tạm ở cuối |
+| 26, 27 | ready | TC-26: lab tạm, lưu cấu trúc, tạo testcase FIELD_STATE (field chọn từ danh sách). TC-27: thả `Student.java` tham chiếu, Run all, kỳ vọng FAILED (không có `Student()`) |
+| 28, 29 | ready | Dashboard hiện thống kê; bấm dòng sinh viên ở trang Score mở lịch sử nộp. **Chưa** kiểm làm mới real-time |
+| 30 | ready | Tải về PDF, SVG, Excel (file không rỗng); chưa kiểm nội dung file |
+| 31 | ready | Sinh viên vào `/lecturer-users` bị đưa về trang sinh viên |
+
+SUT giới hạn request theo IP (khoảng 30 lần đọc / 5 giây) và 30 bài nộp mỗi ngày mỗi sinh viên. Bộ chạy nghỉ `CASE_GAP_MS` (mặc định 6000 ms) giữa các case.
+Dữ liệu cần có sẵn trong SUT: quarter hiện tại, lab `AUTOTEST Lab 1`, sinh viên `2099001`/`2099002`, giảng viên `2099900`.
 
 Selector, route và thông báo lỗi thật của SUT: [`sut-reference.md`](./sut-reference.md).
 

@@ -1,3 +1,4 @@
+process.env.CASE_GAP_MS = '0'; // runCase pauses 6s between cases by default; unit tests must not wait
 const test = require('node:test');
 const assert = require('node:assert');
 const { runCase, runStep, toLocator, fillValueFor, resolveValue } = require('../src/services/runner/steps');
@@ -56,8 +57,8 @@ test('fillValueFor reports a clear error when test_data is missing', () => {
 
 test('runStep rejects an unsupported action instead of skipping it', async () => {
   await assert.rejects(
-    () => runStep(fakePage, { step_action: 'UPLOAD', step_target: null }, {}),
-    /unsupported action: UPLOAD/,
+    () => runStep(fakePage, { step_action: 'DRAG', step_target: null }, {}),
+    /unsupported action: DRAG/,
   );
 });
 
@@ -142,4 +143,41 @@ test('requiredFields: the FILL field + expected_url for a VERIFY with no target'
     ]),
     ['username', 'password', 'expected_url'],
   );
+});
+
+test('WAIT pauses for the given milliseconds and rejects a bad duration', async () => {
+  let waited = 0;
+  const page = { waitForTimeout: async (ms) => { waited = ms; } };
+  await runStep(page, { step_action: 'WAIT', step_target: '250' }, {});
+  assert.equal(waited, 250);
+  for (const bad of ['0', '60001', 'abc', null]) {
+    await assert.rejects(() => runStep(page, { step_action: 'WAIT', step_target: bad }, {}), /WAIT needs a duration/);
+  }
+});
+
+test('{{num}} is replaced in targets and test_data, and is the same across calls', () => {
+  const a = toLocator(fakePage, 'css=tr:has-text("2099{{num}}")').v;
+  const b = toLocator(fakePage, 'css=tr:has-text("2099{{num}}")').v;
+  assert.match(a, /^tr:has-text\("2099\d{6}"\)$/);
+  assert.equal(a, b);
+  assert.match(resolveValue('autotest.{{num}}@eiu.edu.vn'), /^autotest\.\d{6}@eiu\.edu\.vn$/);
+});
+
+test('UPLOAD only reads files inside the fixtures folder', async () => {
+  let given;
+  const page = { ...fakePage, locator: () => ({ setInputFiles: async (f) => { given = f; } }) };
+  const step = { step_action: 'UPLOAD', step_target: 'css=input[type=file]', field_name: 'file' };
+  await runStep(page, step, { file: 'student_list_batch1.csv' });
+  assert.match(given, /automation[\\/]fixtures[\\/]student_list_batch1\.csv$/);
+  await assert.rejects(() => runStep(page, step, { file: '../../backend/.env' }), /outside the fixtures folder/);
+  await assert.rejects(() => runStep(page, step, {}), /missing test_data/);
+});
+
+test('DOWNLOAD fails when the click starts no download', async () => {
+  const page = {
+    ...fakePage,
+    waitForEvent: () => new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout 15000ms exceeded')), 5)),
+    locator: () => ({ click: async () => {} }),
+  };
+  await assert.rejects(() => runStep(page, { step_action: 'DOWNLOAD', step_target: 'css=button' }, {}), /Timeout/);
 });

@@ -25,7 +25,7 @@ import {
 import toast from "react-hot-toast";
 import { useAuth } from "../controllers/AuthContext";
 import { canRunTest, canRequestRerun } from "../models/permissions";
-import { getRun, fetchRunLogs, rerunRun, getRunResults, getEvidenceDataUrl } from "../services/runService";
+import { getRun, fetchAllRunLogs, rerunRun, getRunResults, getEvidenceDataUrl } from "../services/runService";
 import { requestRerun } from "../services/rerunRequestService";
 import { listCases } from "../services/catalogService";
 import { parseCaseResults, msLabel, logTone } from "../models/runLog";
@@ -96,7 +96,7 @@ export default function TestReport() {
         setRun(r);
         // Log chỉ để hiển thị (và dự phòng pass/fail); lỗi đọc log không được
         // làm trắng cả trang nên bắt riêng.
-        return fetchRunLogs(id).then((d) => !off && setLogs(d.lines));
+        return fetchAllRunLogs(id).then((d) => !off && setLogs(d.lines)).catch(() => {});
       })
       .catch((e) => !off && setError(getErrorMessage(e, "Cannot load this run.")))
       .finally(() => !off && setLoading(false));
