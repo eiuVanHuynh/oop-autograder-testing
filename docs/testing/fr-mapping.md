@@ -11,8 +11,8 @@
 | :--- | :--- | :--- | :--- |
 | **FR-1** | Xác thực người dùng qua IRN/Password và Google OAuth | `TC-01`, `TC-02`, `TC-03`, `TC-04` | Đã phủ kín các trường hợp đăng nhập đúng/sai và giới hạn domain. |
 | **FR-2** | Giới hạn domain Google OAuth nghiêm ngặt kết thúc bằng `@eiu.edu.vn` | `TC-03`, `TC-04` | Chặn hoàn toàn các tài khoản ngoài trường (vd: `@gmail.com`). |
-| **FR-3** | Thiết lập tài khoản lần đầu cho người dùng đăng nhập Google | `TC-05` | Form thật chỉ có **IRN, Password, Confirm Password** – không có tên và ngày sinh (đã kiểm chứng, xem `../report-fact-sheet.md` mục 3 dòng 6). |
-| **FR-4** | Khôi phục mật khẩu tự động qua email (token hiệu lực 15 phút) | `TC-06`, `TC-07` | Phủ khâu gửi yêu cầu và đặt lại mật khẩu qua link. **Chưa phủ:** token hết hạn / dùng lại token – cần bổ sung TC mới. |
+| **FR-3** | Thiết lập tài khoản lần đầu cho người dùng đăng nhập Google | `TC-05` | Form thật chỉ có **IRN, Password, Confirm Password** – không có tên và ngày sinh (đã kiểm chứng, xem `../report-fact-sheet.md` mục 3 dòng 6). **Chưa kiểm chứng được luồng thật (08/12/2026):** TC-05 Blocked vì đăng nhập Google luôn báo lỗi (DF-01), kể cả user do lecturer tạo và thêm vào quarter; tài khoản luôn do lecturer tạo sẵn IRN/mật khẩu nên cần xem lại FR-3 khi DF-01 được sửa. |
+| **FR-4** | Khôi phục mật khẩu tự động qua email (token hiệu lực 15 phút) | `TC-06`, `TC-07` | Phủ khâu gửi yêu cầu và đặt lại mật khẩu qua link. **Chưa phủ:** token hết hạn / dùng lại token – cần bổ sung TC mới. Kết quả test lại 08/12/2026: TC-06, TC-07 Pass (lần trước Blocked, DF-03 đã đóng). |
 | **FR-5** | Hiển thị danh sách Lab dạng card-based layout kèm attempt count và best score | `TC-13` | Đảm bảo sinh viên chọn đúng lab và nắm được lịch sử điểm. |
 | **FR-6** | Xử lý kéo thả thư mục (Dropzone) và tự động nhận diện `webkitRelativePath` | `TC-14`, `TC-15` | Parse chính xác cấu trúc `<<IRN>>_<<Name>>_lab_N/challenge_N`; `TC-15` phủ trường hợp sai tên thư mục. |
 | **FR-7** | Tự động biên dịch mã nguồn `.java` trong bộ nhớ và chấm điểm | `TC-14`, `TC-18` | Kích hoạt trình biên dịch ngay sau khi upload thành công. |

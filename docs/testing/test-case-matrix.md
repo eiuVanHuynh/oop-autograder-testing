@@ -15,7 +15,7 @@ Từ vựng step: `NAVIGATE`, `FILL`, `CLICK`, `VERIFY`, `WAIT`, `UPLOAD`, `DOWN
 | TC | Trạng thái | Kiểm được gì (và chưa kiểm được gì) |
 | --- | --- | --- |
 | 01, 02 | ready | Đăng nhập đúng, đăng nhập sai |
-| 03, 04, 05, 06, 07 | **bỏ qua**, chạy tay | Google không cho phép automation, và SUT local chưa gửi được mail (TC-06 trả `Server Busy`): `docs/manual-tests/` |
+| 03, 04, 05, 06, 07 | **bỏ qua**, chạy tay | Google không cho phép automation; TC-06/07 cần hộp thư thật để nhận email reset: `docs/manual-tests/` |
 | 08, 10, 11 | ready | Tự tạo user `2099{{num}}`, sửa tên / đặt mật khẩu, rồi xoá user. IRN 7 số của seed không sửa được (form đòi 10 số) |
 | 09 | ready | CSV ở Quarters chỉ **ghi danh** user có sẵn, không tạo tài khoản: SUT báo `5 not found in the system` |
 | 12 | ready | Khoá rồi khôi phục `2099002` |
@@ -33,7 +33,7 @@ Dữ liệu cần có sẵn trong SUT: quarter hiện tại, lab `AUTOTEST Lab 1
 
 Selector, route và thông báo lỗi thật của SUT: [`sut-reference.md`](./sut-reference.md).
 
-TC-03, TC-04, TC-05, TC-07 phụ thuộc tài khoản Google và hộp thư test → tạm kiểm thử thủ công, xem mục X3 trong
+TC-03, TC-04, TC-05, TC-06, TC-07 phụ thuộc tài khoản Google và hộp thư test (TC-03, TC-05 cần lecturer tạo user bằng Users > Add New User và thêm vào quarter hiện tại trước) → tạm kiểm thử thủ công, xem mục X3 trong
 [`../database/phan-cong-db-va-du-lieu.md`](../database/phan-cong-db-va-du-lieu.md).
 
 
@@ -41,9 +41,9 @@ TC-03, TC-04, TC-05, TC-07 phụ thuộc tài khoản Google và hộp thư test
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **TC-01** | Xác thực & Quản lý Người dùng | Đăng nhập IRN & Mật khẩu | Click nút "Sign In" | Mã sinh viên/giảng viên (IRN) và mật khẩu hợp lệ | Xác thực mã băm mật khẩu, thiết lập phiên làm việc và chuyển hướng đến dashboard tương ứng. | Section 3.2.1 (FR-1), 3.4.2.1.2, 4.2.1 |
 | **TC-02** | Xác thực & Quản lý Người dùng | Đăng nhập thất bại (Sai thông tin) | Click nút "Sign In" | IRN hoặc mật khẩu không chính xác | Từ chối xác thực, hiển thị thông báo lỗi và giữ nguyên ở trang đăng nhập. | Section 3.2.1 (FR-1), 3.4.2.1.2, 4.2.1 |
-| **TC-03** | Xác thực & Quản lý Người dùng | Đăng nhập Google OAuth (Domain EIU) | Click nút "Sign in with Google" | Tài khoản Google thuộc domain `@eiu.edu.vn` | Xác thực thành công qua OAuth, chuyển hướng trực tiếp đến dashboard theo vai trò. | Section 3.2.1 (FR-1, FR-2), 3.4.2.1.1, 4.2.1 |
+| **TC-03** | Xác thực & Quản lý Người dùng | Đăng nhập Google OAuth (Domain EIU) | Click nút "Sign in with Google" | Tài khoản Google thuộc domain `@eiu.edu.vn`, đã được lecturer tạo user và thêm vào quarter hiện tại | Xác thực thành công qua OAuth, chuyển hướng trực tiếp đến dashboard theo vai trò. | Section 3.2.1 (FR-1, FR-2), 3.4.2.1.1, 4.2.1 |
 | **TC-04** | Xác thực & Quản lý Người dùng | Từ chối Google OAuth (Sai domain) | Click nút "Sign in with Google" | Tài khoản Google ngoài domain trường (vd: `@gmail.com`) | Chặn truy cập. ⚠️ Giao diện hiện `Unable to sign in with Google. Please try again.` – **không** nhắc tới domain. Backend chặn bằng `allowed-domain: eiu.edu.vn` nhưng message bị frontend nuốt. | Section 3.2.1 (FR-2), 4.2.1 |
-| **TC-05** | Xác thực & Quản lý Người dùng | Thiết lập tài khoản Google lần đầu | Click **`Complete Setup`** | Người dùng mới đăng nhập Google lần đầu; form chỉ có **`IRN`** · **`Password`** · **`Confirm Password`** (`FirstTimeSetupUI.jsx:126-185`). ⚠️ Ma trận cũ ghi thêm `Name` và `Ngày sinh (tùy chọn)` – **cả hai đều không có**; Ngày sinh đã bị xóa khỏi toàn bộ SUT (`grep -rn dateOfBirth` = 0 dòng ở `backend/src/main/java` và `frontend/src`, SUT `b17d855`) | Liên kết tài khoản Google, tạo hồ sơ và chuyển hướng vào dashboard. | Section 3.2.1 (FR-3), 3.4.2.1.1, 4.2.1 |
+| **TC-05** | Xác thực & Quản lý Người dùng | Thiết lập tài khoản Google lần đầu | Click **`Complete Setup`** | Người dùng mới đăng nhập Google lần đầu; form chỉ có **`IRN`** · **`Password`** · **`Confirm Password`** (`FirstTimeSetupUI.jsx:126-185`). ⚠️ Ma trận cũ ghi thêm `Name` và `Ngày sinh (tùy chọn)` – **cả hai đều không có**; Ngày sinh đã bị xóa khỏi toàn bộ SUT (`grep -rn dateOfBirth` = 0 dòng ở `backend/src/main/java` và `frontend/src`, SUT `b17d855`) | Liên kết tài khoản Google, tạo hồ sơ và chuyển hướng vào dashboard. ⚠️ Chưa kiểm chứng được (08/12/2026): đăng nhập Google luôn lỗi (DF-01) nên không tới được trang này. | Section 3.2.1 (FR-3), 3.4.2.1.1, 4.2.1 |
 | **TC-06** | Xác thực & Quản lý Người dùng | Yêu cầu khôi phục mật khẩu qua email | Click "Forgot Password" -> Gửi liên kết | Địa chỉ email trường hợp lệ đã đăng ký | Tạo token đặt lại mật khẩu, gửi email xác nhận và hiển thị thông báo trên giao diện. | Section 3.2.1 (FR-4), 3.4.2.2, 4.2.1 |
 | **TC-07** | Xác thực & Quản lý Người dùng | Đặt lại mật khẩu qua liên kết email | Mở link trong email -> Nhập mật khẩu mới -> Submit | Mật khẩu mới và xác nhận mật khẩu khớp nhau | Cập nhật mật khẩu thành công, chuyển hướng người dùng về trang đăng nhập. | Section 3.2.1 (FR-4), 3.4.2.2 |
 | **TC-08** | Xác thực & Quản lý Người dùng | Giảng viên thêm tài khoản đơn lẻ | Click nút thêm sinh viên/tạo user | Mã IRN, Tên, Email và Vai trò (Role) | Tạo tài khoản thành công và hiển thị trong danh sách Quản lý Người dùng. | Section 3.4.2.5.1, 4.2.13 |
