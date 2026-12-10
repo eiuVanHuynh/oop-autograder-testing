@@ -10,7 +10,7 @@
 
 // ACTIONS trong steps.js. Action ngoài danh sách này làm runner ném
 // "action chưa hỗ trợ" -> cả case fail.
-export const STEP_ACTIONS = ["NAVIGATE", "FILL", "CLICK", "VERIFY", "WAIT", "UPLOAD", "DOWNLOAD"];
+export const STEP_ACTIONS = ["NAVIGATE", "FILL", "CLICK", "VERIFY"];
 
 // Tiền tố mà toLocator() hiểu. Không tiền tố -> runner coi là CSS selector.
 export const LOCATOR_KINDS = [
@@ -22,7 +22,7 @@ export const LOCATOR_KINDS = [
 
 // NAVIGATE nhận URL cho page.goto(), không phải locator.
 export const isLocatorAction = (action) =>
-  action === "FILL" || action === "CLICK" || action === "VERIFY" || action === "UPLOAD" || action === "DOWNLOAD";
+  action === "FILL" || action === "CLICK" || action === "VERIFY";
 
 const PREFIX_RE = /^(placeholder|text|role|css)=([\s\S]*)$/;
 
@@ -67,7 +67,7 @@ export function requiredDataFields(steps = []) {
   const out = [];
   for (const s of steps) {
     const action = String(s.action || "").toUpperCase();
-    if (action === "FILL" || action === "UPLOAD") {
+    if (action === "FILL") {
       const field = s.field || parseField(s.expected);
       if (field) out.push(field);
     } else if (action === "VERIFY" && !targetValueOf(action, s.target)) {
@@ -105,13 +105,10 @@ export function stepProblems(steps = []) {
     if (action === "NAVIGATE" && !target) {
       list.push({ level: "error", text: `${at}: NAVIGATE cần đường dẫn, ví dụ /login.` });
     }
-    if (action === "WAIT" && !(Number(target) >= 1 && Number(target) <= 60000)) {
-      list.push({ level: "error", text: `${at}: WAIT cần số mili-giây từ 1 đến 60000, ví dụ 6000.` });
-    }
-    if ((action === "FILL" || action === "CLICK" || action === "UPLOAD" || action === "DOWNLOAD") && !target) {
+    if ((action === "FILL" || action === "CLICK") && !target) {
       list.push({ level: "error", text: `${at}: ${action} cần locator để biết tác động vào đâu.` });
     }
-    if ((action === "FILL" || action === "UPLOAD") && !(s.field || parseField(s.expected))) {
+    if (action === "FILL" && !(s.field || parseField(s.expected))) {
       // steps.js:fillValueFor đoán 'password' nếu target chứa "password", còn lại 'username'.
       list.push({
         level: "warn",

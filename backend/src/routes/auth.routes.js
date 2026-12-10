@@ -1,29 +1,21 @@
 const router = require("express").Router();
 const { authController } = require("../config/container");
 
-const { loginSchema, registerSchema } = require("../validators/auth.schema");
+const { loginSchema } = require("../validators/auth.schema");
 const validate = require("../middlewares/validate");
-const requireAuth = require("../middlewares/requireAuth");
 
+// Đăng nhập, đăng ký, quên mật khẩu, Google OAuth.
 // Login, register, forgot password, Google OAuth.
+// Endpoint đầy đủ: api-endpoints.md mục 1.
 // Full endpoint list: api-endpoints.md section 1.
 //
-// To do:
-// - Every line in this order: requireAuth → requireRole → validate → controller.
-// - A route only declares the URL, it holds no logic.
-// - Still missing: logout / forgot-password / reset-password / google.
-//   The forgot/reset schemas already exist in validators/auth.schema.js, but authService.forgotPassword
-//   has no email service yet (see the warning box in services/auth.service.js), and
-//   authController.logout/google/googleCallback call service methods that do not exist yet.
-
-// shortcut: register has no rate limiting, so api-endpoints.md's 429 never happens — add one
-// (express-rate-limit) before this is exposed outside the campus network.
-router.post("/register", validate(registerSchema), authController.register);
+// Cần làm / To do:
+// - Mỗi dòng theo đúng thứ tự: requireAuth → requireRole → validate → controller.
+// - Route chỉ khai báo URL, không có logic.
+// - Còn thiếu: register / me / logout / forgot-password / reset-password / google.
+//   Schema của register/forgot/reset đã có sẵn trong validators/auth.schema.js.
+//   Hiện tài khoản được tạo trực tiếp trong DB (db/migrations/007_seed_users.sql).
 
 router.post("/login", validate(loginSchema), authController.login);
-
-// Service and controller were both already written; only this line was missing. The frontend can now
-// verify a stored token instead of trusting whatever user object sits in localStorage.
-router.get("/me", requireAuth, authController.me);
 
 module.exports = router;

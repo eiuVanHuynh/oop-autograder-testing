@@ -25,7 +25,7 @@ export const toCase = (r = {}) => ({
         const column = s.fieldName ?? s.field_name ?? "";
         // Cột field_name là nguồn chuẩn. Dòng cũ (trước migration 011) vẫn còn "(field x)"
         // nhúng trong expected_result, nên chỉ bóc khi cột trống — và chỉ cho FILL.
-        const isFill = action === "FILL" || action === "UPLOAD";
+        const isFill = action === "FILL";
         const legacy = isFill && !column ? parseField(expected) : "";
         return {
           order: s.stepOrder ?? s.step_order,
@@ -89,8 +89,8 @@ export const saveSteps = async (id, steps) => {
     .map((s) => {
       const action = s.action.trim().toUpperCase();
       const expected = (s.expected ?? "").trim();
-      // field_name chỉ có nghĩa với FILL và UPLOAD; gửi ở bước khác chỉ làm bẩn cột.
-      const field = action === "FILL" || action === "UPLOAD" ? (s.field ?? "").trim() : "";
+      // field_name chỉ có nghĩa với FILL; gửi ở bước khác chỉ làm bẩn cột.
+      const field = action === "FILL" ? (s.field ?? "").trim() : "";
       const target = normalizeTarget(action, s.target);
       return {
         step_action: action,

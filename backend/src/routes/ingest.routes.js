@@ -3,33 +3,31 @@ const ingestController = require('../controllers/ingest.controller');
 const requireApiKey = require('../middlewares/requireApiKey');
 const validate = require('../middlewares/validate');
 const {
-  addResultsSchema, addLogsSchema, finishSchema, setCiRunIdSchema, addEvidencesSchema,
+  addResultsSchema, addLogsSchema, finishSchema, setCiRunIdSchema,
 } = require('../validators/ingest.schema');
 
-// Back door for machines: Playwright pushes results and logs back.
-// Full endpoint list: api-endpoints.md section 8.
-// Every line in this order: requireApiKey → validate → controller. The route holds no logic.
-// The whole group uses x-api-key, NOT requireAuth: a machine has no JWT.
+// Cửa sau cho máy: Playwright đẩy kết quả và log về.
+// Endpoint đầy đủ: api-endpoints.md mục 8.
+// Mỗi dòng theo đúng thứ tự: requireApiKey → validate → controller. Route không có logic.
+// Cả nhóm dùng x-api-key, KHÔNG dùng requireAuth: máy không có JWT.
 router.use(requireApiKey);
 
-// GET /api/ingest/runs/:id/plan - Fetch the run plan (cases + steps + data)
+// GET /api/ingest/runs/:id/plan - Lấy kế hoạch chạy (case + bước + dữ liệu)
 router.get('/runs/:id/plan', ingestController.getPlan);
 
-// POST /api/ingest/runs/:id/ci-run-id - Report GITHUB_RUN_ID back so the run can be cancelled
+// POST /api/ingest/runs/:id/ci-run-id - Báo GITHUB_RUN_ID về để hủy được
 router.post('/runs/:id/ci-run-id', validate(setCiRunIdSchema), ingestController.setCiRunId);
 
-// POST /api/ingest/runs/:id/logs - Push logs in batches
+// POST /api/ingest/runs/:id/logs - Đẩy log theo lô
 router.post('/runs/:id/logs', validate(addLogsSchema), ingestController.addLogs);
 
-// POST /api/ingest/runs/:id/results - Push the result of each test case
+// POST /api/ingest/runs/:id/results - Đẩy kết quả từng test case
 router.post('/runs/:id/results', validate(addResultsSchema), ingestController.addResults);
 
-// PATCH /api/ingest/runs/:id/finish - Report that the run has finished
+// PATCH /api/ingest/runs/:id/finish - Báo đã chạy xong
 router.patch('/runs/:id/finish', validate(finishSchema), ingestController.finish);
 
-// POST /api/ingest/results/:id/evidences - Push screenshot/trace LOCATIONS of one result.
-// The body carries URLs/paths, never file bytes (see ResultRepository), so there is no 413 here:
-// uploading the files themselves needs object storage, which this project does not have.
-router.post('/results/:id/evidences', validate(addEvidencesSchema), ingestController.addEvidences);
+// Bằng chứng (screenshot/trace) cố ý chưa làm: chốt là để test_evidences rỗng ở bản này.
+// POST /api/ingest/results/:id/evidences
 
 module.exports = router;

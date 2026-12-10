@@ -2,19 +2,18 @@ const AppError = require('../../utils/AppError');
 const SuiteTargetStrategy = require('./SuiteTargetStrategy');
 const TestIdsTargetStrategy = require('./TestIdsTargetStrategy');
 
-// Strategy: pick how a template's target_json becomes a list of tc_codes.
-// Adding a new target kind (e.g. by tag) = one new file here + one line in `strategies`.
+// Strategy: chọn cách đổi target_json của template thành danh sách tc_code.
+// Strategy: picks how a template's target_json becomes a list of tc_code values.
+// Thêm kiểu target mới (vd theo tag) = thêm một file ở đây + một dòng trong `strategies`.
 //
-// The end result: an array of tc_codes filtered to test_status = 'ready' and deduplicated,
-// IN THE ORDER THE STRATEGY RETURNS THEM. This used to sort the codes alphabetically here, which
-// threw away the execution order a template's target_json.testIds carries (issue #67). A suite has
-// no order of its own, so SuiteTargetStrategy is the one that sorts.
+// Kết quả cuối: mảng tc_code đã lọc test_status = 'ready', không trùng, sắp xếp ổn định.
 
-const uniq = (codes) => [...new Set(codes)];
+const uniqSorted = (codes) =>
+  [...new Set(codes)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// The --grep expression: `(TC-01|TC-02) -`. Keep the trailing ` -` so TC-01 does not match TC-010.
+// Biểu thức --grep: `(TC-01|TC-02) -`. Giữ ` -` ở cuối để TC-01 không khớp TC-010.
 const buildGrep = (codes) =>
   codes.length ? `(${codes.map(escapeRegex).join('|')}) -` : '';
 
@@ -33,14 +32,14 @@ function createTargetResolver({ catalogRepository }) {
   const resolve = async (target) => {
     const found = strategies.find((s) => s.matches(target));
     if (!found) {
-      throw new AppError(400, 'VALIDATION_ERROR', 'target_json must have suiteId or testIds');
+      throw new AppError(400, 'VALIDATION_ERROR', 'target_json phải có suiteId hoặc testIds');
     }
-    return uniq(await found.strategy.resolve(target));
+    return uniqSorted(await found.strategy.resolve(target));
   };
 
   return {
     resolve,
-    resolveToTestCodes: resolve, // the template's target_json
+    resolveToTestCodes: resolve, // target_json của template
     resolveExplicitTestCodes: (testIds) => resolve({ testIds }), // POST /runs { testIds }
   };
 }

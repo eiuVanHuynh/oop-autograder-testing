@@ -1,14 +1,23 @@
 const AppError = require("../utils/AppError");
 const { buildGrep } = require("./target");
 const { ENVIRONMENTS } = require("../validators/options");
-const parseJson = require("../utils/parseJson");
 
-// Run tests, follow logs, history, cancel, rerun.
-// Business rules live here. No pg require, no touching req/res.
-// Takes every dependency through the constructor (wired in config/container.js) so tests can swap in fakes.
+// Chạy test, theo dõi log, lịch sử, hủy, chạy lại.
+// Running tests, log tailing, history, cancel, re-run.
+// Quy tắc nghiệp vụ nằm ở đây. Không require pg, không chạm req/res.
+// Nhận mọi phụ thuộc qua constructor (ráp ở config/container.js) để test thay bằng bản giả.
 
 const RUN_STATUSES = ["running", "passed", "failed", "interrupted"];
 
+const parseJson = (value) => {
+  if (value == null) return null;
+  if (typeof value === "object") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+};
 
 class RunsService {
   constructor({
@@ -27,7 +36,7 @@ class RunsService {
       testRunner,
       resultRepository,
     }).forEach(([name, dep]) => {
-      if (!dep) throw new Error(`RunsService is missing a dependency: ${name}`);
+      if (!dep) throw new Error(`RunsService thiếu phụ thuộc: ${name}`);
     });
     this.runRepository = runRepository;
     this.templateRepository = templateRepository;
@@ -39,7 +48,7 @@ class RunsService {
 
   async getAllRuns(filters = {}) {
     if (filters.status && !RUN_STATUSES.includes(String(filters.status).toLowerCase())) {
-      throw new AppError(400, "VALIDATION_ERROR", `status must be one of: ${RUN_STATUSES.join(", ")}`);
+      throw new AppError(400, "VALIDATION_ERROR", `status phải là một trong: ${RUN_STATUSES.join(", ")}`);
     }
     return this.runRepository.findAllWithFilters(filters);
   }
@@ -51,27 +60,10 @@ class RunsService {
     return run;
   }
 
-  // Per-case results of a run. No such run → 404 (not an empty list).
+  // Kết quả từng case của một run. Run không có → 404 (chứ không phải danh sách rỗng).
   async getRunResults(id) {
     await this.getRunById(id);
     return this.resultRepository.findByRun(id);
-  }
-
-  // Bằng chứng của một kết quả trong một lần chạy. Kết quả không thuộc run này → 404,
-  // chứ không trả danh sách rỗng: nhầm resultId phải biết ngay, không phải tưởng là "chưa có ảnh".
-  async getResultEvidences(runId, resultId) {
-    await this.getRunById(runId);
-    const rows = await this.resultRepository.findEvidences(runId, resultId);
-    if (rows === null) throw new AppError(404, "NOT_FOUND", "This run has no such result");
-    return rows;
-  }
-
-  // GET /api/evidences/:token — file bằng chứng. Quyền do route canh (đăng nhập, từ dev trở lên):
-  // ảnh chụp màn hình có thể chứa dữ liệu thật, nên không để sau mỗi cái token khó đoán.
-  async getEvidenceFile(token) {
-    const row = await this.resultRepository.findFileByToken(token);
-    if (!row) throw new AppError(404, "NOT_FOUND", "Evidence not found");
-    return row;
   }
 
   async createRun(userId, data) {
@@ -92,21 +84,21 @@ class RunsService {
       throw new AppError(409, "NO_READY_TESTS", "No ready test cases found for this execution target");
     }
 
-    // What the user picked when pressing Run beats the template default.
+    // Giá trị người dùng chọn lúc bấm Run thắng mặc định của template.
     const env = data.env || template?.env || "development";
 
-    // A template's env does NOT go through zod (it is an old value in the DB, possibly 'dev'), so
-    // check the list here to keep the message identical whatever runner is plugged in.
+    // env của template KHÔNG đi qua zod (nó là giá trị cũ trong DB, có thể là 'dev'), nên
+    // kiểm danh sách ở đây để thông báo giống nhau dù runner nào đang cắm.
     if (!ENVIRONMENTS.includes(env)) {
       throw new AppError(
         400,
         "VALIDATION_ERROR",
-        `Environment "${env}" is invalid; it must be one of: ${ENVIRONMENTS.join(", ")}`,
+        `Môi trường "${env}" không hợp lệ; phải là một trong: ${ENVIRONMENTS.join(", ")}`,
       );
     }
 
-    // An environment must point at a real site. env used to be just a label: a run tagged
-    // "production" still hit the old site. Block it here, BEFORE creating the test_runs row.
+    // Môi trường phải trỏ tới một web thật. Trước đây env chỉ là nhãn: một run gắn
+    // "production" vẫn bắn vào site cũ. Chặn ở đây, TRƯỚC khi tạo dòng test_runs.
     const envProblem = this.testRunner.checkEnv(env);
     if (envProblem) throw new AppError(400, "VALIDATION_ERROR", envProblem);
 
@@ -116,8 +108,8 @@ class RunsService {
     const configJson = {
       templateId: data.templateId || null,
       testIds: data.testIds || null,
-      // The resolved test codes, for the runner / GET /ingest/runs/:id/plan to reuse.
-      // Never parse them back out of `grep`: grep is a string for GitHub Actions, not data.
+      // Mã test đã giải ra, để bộ chạy / GET /ingest/runs/:id/plan dùng lại.
+      // Không bao giờ parse ngược từ `grep`: grep là chuỗi cho GitHub Actions, không phải dữ liệu.
       testCodes,
       grep,
       env,
@@ -134,21 +126,9 @@ class RunsService {
     try {
       const ciRunId = await this.testRunner.trigger({ runId, testCodes, grep, env, timeout });
       if (ciRunId) await this.runRepository.setCiRunId(runId, ciRunId);
-      // GitHub Actions needs 1-3 minutes to queue, npm ci and install chromium before the CI reporter
-      // writes its first line. Without this the log panel stays empty that whole time and reads as frozen.
-      await this.logRepository
-        .append(runId, 'info', `[BACKEND] Queued ${testCodes.length} test case(s); the runner takes 1-3 min to start.`)
-        .catch(() => {});
     } catch (ciError) {
-      console.error(`[runs] trigger failed for run ${runId}:`, ciError);
-      // Đánh dấu thất bại là việc dọn dẹp: nó lỗi thì vẫn phải báo lỗi gốc, không phải lỗi dọn dẹp.
-      await this.runRepository
-        .markFinished(runId, "failed")
-        .catch((err) => console.error(`[runs] markFinished failed for run ${runId}:`, err));
-      // Thông báo của runner là chi tiết nội bộ (URL, phản hồi GitHub API) — log lại, đừng trả về client.
-      throw new AppError(500, "RUNNER_FAILED", "Could not start the test runner", undefined, {
-        cause: ciError,
-      });
+      await this.runRepository.markFinished(runId, "failed");
+      throw new AppError(500, "RUNNER_FAILED", `Failed to trigger test runner: ${ciError.message}`);
     }
 
     return this.getRunById(runId);
@@ -160,7 +140,7 @@ class RunsService {
       throw new AppError(409, "RUN_FINISHED", "Cannot cancel a run that has already finished");
     }
 
-    // Cancelling on the runner side is best-effort: a failure there must not leave the run 'running' forever.
+    // Hủy bên nơi chạy là best-effort: lỗi ở đó không được giữ run ở trạng thái 'running' mãi.
     try {
       await this.testRunner.cancel(run.ci_run_id);
     } catch (err) {
@@ -187,7 +167,7 @@ class RunsService {
     });
   }
 
-  // Log polling: return the lines with seq > after, plus the run status so the UI knows when to stop asking.
+  // Polling log: trả các dòng có seq > after, kèm trạng thái run để giao diện biết khi nào dừng hỏi.
   async getRunLogs(id, after = 0) {
     const run = await this.getRunById(id);
     const rows = await this.logRepository.findAfter(id, after);
