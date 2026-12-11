@@ -78,11 +78,11 @@ Trạng thái Pass/Fail **chưa có số liệu thật** cho tới khi xong B2/B
 | 6 | FR-3 mô tả "tên, IRN, ngày sinh, mật khẩu" (3.2.2/5.2.2) | **Đúng.** Form chỉ có IRN, Password, Confirm Password (`test-case-matrix.md` dòng 29). `fr-mapping.md` dòng 14 cũng còn ghi sai | 3.2.2, 5.2.2: "IRN, Password, Confirm Password". Sửa luôn `fr-mapping.md` |
 | 7 | Typo `TC04` (5.3.2) | **Không thấy trong PDF** (hiện "TC-04", xuống dòng ở dấu gạch) | Tìm `TC04` trong file nguồn và thay bằng `TC-04` |
 | 8 | 4.1.4 "Supabase Storage buckets cho screenshot" | **Đúng tại thời điểm kiểm tra.** `ingest.routes.js` dòng 30 ghi evidence bị bỏ có chủ đích; không có upload nào trong `backend/src` | **Quyết định: làm evidence (B1a).** Report giữ các câu "screenshot evidence". Sau khi B1 xong, kiểm lại 4.1.4, 4.1.5, 4.2.3, 5.1.2, 6.1 khớp cách lưu ảnh thật (nếu không dùng Supabase Storage thì sửa 4.1.4) |
-| 9 | 4.3.1 "Bug Tracker" | **Đúng.** Không có view/route nào về bug (13 view, 17 route); backend có bảng `bugs` + 3 endpoint (`GET /bugs`, `PATCH /bugs/:id`, `POST /results/:id/bugs`) | **Quyết định: không làm giao diện (C3b).** Đã bỏ Bug Tracker khỏi 4.3.1; 1.4.1, 3.1.2, 4.4.2 chỉ nói "defect-reporting API"; giao diện Bug Tracker chuyển vào Future Works (6.2.2) |
+| 9 | 4.3.1 "Bug Tracker" | **Đúng.** Không có view/route nào về bug (14 view, 17 route); backend có bảng `bugs` + 3 endpoint (`GET /bugs`, `PATCH /bugs/:id`, `POST /results/:id/bugs`) | **Quyết định: không làm giao diện (C3b).** Đã bỏ Bug Tracker khỏi 4.3.1; 1.4.1, 3.1.2, 4.4.2 chỉ nói "defect-reporting API"; giao diện Bug Tracker chuyển vào Future Works (6.2.2) |
 
 ## 4. Số liệu để report dùng (đối chiếu nhanh)
 
-Report phải dùng đúng: **31 TC**, **16 FR**, **18 fixtures** (13 + 5), **17 bảng DB**, **66 endpoint**, **13 view / 17 route**, Playwright **1.63.0**, Node **20**, nhóm TC theo mục 2.
+Report phải dùng đúng: **31 TC**, **16 FR**, **18 fixtures** (13 + 5), **17 bảng DB**, **66 endpoint**, **14 view / 17 route**, Playwright **1.63.0**, Node **20**, nhóm TC theo mục 2.
 
 ## 5. Phát hiện ngoài phạm vi A1 (chuyển cho issue khác)
 
