@@ -1,9 +1,10 @@
 const { z } = require("zod");
 
-// Zod schemas for the system group; the validate() middleware uses them.
+// Schema zod cho nhóm system; middleware validate() dùng các schema này.
+// zod schemas for the system group; the validate() middleware consumes them.
 //
-// To do:
-// - No schema needed.
+// Cần làm / To do:
+// - Không cần schema.
 
 // TODO
 

@@ -1,12 +1,11 @@
 -- 004_lecturer_steps_data.sql
 -- Steps + Data cho TC-23 ... TC-30 (Sinh vien: MMD/Testcase/History; Giang vien: Dashboard/Matrix/Export).
 --
--- !! SAI MA TC (chot ngay 20/10/2026) !!
+-- !! SAI MA TC — da chot (#94): GIU 31 TC, KHONG mo rong len TC-34..TC-38 !!
 -- Theo docs/testing/test-case-matrix.md, TC-23..TC-27 la nghiep vu GIANG VIEN (tao Lab, khai class,
--- MMD, testcase, dry-run). 5 khoi step sinh vien ben duoi dang muon nham cac ma do.
--- Huong xu ly: KHONG sua de file nay (da chay). Viet 007_fix_tc_code_conflict.sql de:
---   1) them 5 dong test_cases cho TC-34..TC-38 (MMD view, missing class, example TC, hidden TC, history);
---   2) tro lai tc_code cua cac step/data dang mang TC-23..TC-27 sang TC-34..TC-38.
+-- MMD, testcase, dry-run). 5 khoi step sinh vien ben duoi dang mang nham cac ma do, nen CHUA DUNG DUOC.
+-- File nay la ban MySQL cu, migrate.js (Postgres) KHONG chay no. Khi viet lai steps cho TC-23..TC-27
+-- thi thay hang loat vao 010_seed_auth_postgres.sql, khong tao them dong test_cases.
 -- TC-28, TC-29, TC-30 trong file nay DUNG, giu nguyen.
 --
 -- Quy uoc:

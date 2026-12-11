@@ -20,14 +20,16 @@ const {
   createSuiteSchema,
   updateSuiteSchema,
 } = require("../validators/catalog.schema"); //check db 
-// Suite / spec / case – where tests are declared, the source for picking a target.
+// Suite / spec / case – nơi khai báo test, nguồn để chọn target.
+// Suites / specs / cases – where tests are declared, the source for picking targets.
+// Endpoint đầy đủ: api-endpoints.md mục 9.
 // Full endpoint list: api-endpoints.md section 9.
 //
-// To do:
-// - Every line in this order: requireAuth → requireRole → validate → controller.
-// - A route only declares the URL, it holds no logic.
+// Cần làm / To do:
+// - Mỗi dòng theo đúng thứ tự: requireAuth → requireRole → validate → controller.
+// - Route chỉ khai báo URL, không có logic.
 
-// TODO: declare the routes of the catalog group
+// TODO: khai báo các route của nhóm catalog
 //search steps
 router.put(
   "/cases/:id/steps",

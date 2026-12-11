@@ -1,32 +1,35 @@
 const { toApi } = require("../utils/mappers");
 const AppError = require("../utils/AppError");
 const { requiredFields } = require("./runner/steps");
-// Suite / spec / case – where tests are declared, the source for picking a target.
-// Business rules live here. No pg require, no touching req/res.
-// Takes repositories through the constructor so tests can swap in fakes.
+// Suite / spec / case – nơi khai báo test, nguồn để chọn target.
+// Suites / specs / cases – where tests are declared, the source for picking targets.
+// Quy tắc nghiệp vụ nằm ở đây. Không require pg, không chạm req/res.
+// Business rules live here. Never require pg, never touch req/res.
+// Nhận repository qua constructor để test thay được bằng bản giả.
+// Takes its repositories through the constructor so tests can pass fakes.
 //
-// To do:
-// - Only test_status = 'ready' may run; draft and deprecated are skipped.
-// - Also the source for the loadTestCase(tcCode) helper under automation/.
-// Turn a test_cases constraint error into an API error. Used by both create and update.
+// Cần làm / To do:
+// - Chỉ test_status = 'ready' mới được chạy; draft và deprecated bị bỏ qua.
+// - Cũng là nguồn cho helper loadTestCase(tcCode) bên automation/.
+// Lỗi ràng buộc của test_cases → lỗi API. Dùng cho cả create và update.
 const caseWriteError = (err, tcCode) => {
   if (err.code === "23505")
-    // UNIQUE: tc_code (or automation_ref)
-    return new AppError(409, "CONFLICT", `tc_code "${tcCode}" already exists`);
+    // UNIQUE: tc_code (hoặc automation_ref)
+    return new AppError(409, "CONFLICT", `tc_code "${tcCode}" đã tồn tại`);
   if (err.code === "23503")
-    // FK: spec_id does not exist
-    return new AppError(400, "VALIDATION_ERROR", "spec_id does not exist");
+    // FK: spec_id không có thật
+    return new AppError(400, "VALIDATION_ERROR", "spec_id không tồn tại");
   return err;
 };
 
 class CatalogService {
   constructor(deps = {}) {
     this.catalogRepository = deps.catalogRepository;
-    // TODO: take the repositories it needs from config/container.js
+    // TODO: nhận repository cần dùng từ config/container.js
   }
-  // Editing steps/data can make a case that IS 'ready' unrunnable (all steps removed, a field a FILL
-  // step needs dropped). Blocking the edit means a ready case can never be edited; leaving it alone makes
-  // 'ready' a false promise and the run fails midway. So: drop it back to 'draft' and SAY SO.
+  // Sửa steps/data có thể làm một case ĐANG 'ready' không còn chạy được (xoá hết bước, bỏ
+  // field mà bước FILL cần). Chặn sửa thì không ai sửa được case đã ready; để nguyên thì
+  // 'ready' thành lời hứa sai và run fail giữa đường. Nên: tự hạ về 'draft' và NÓI RA.
   async _demoteIfBroken(id) {
     const current = await this.catalogRepository.findCaseDetails(id);
     if (!current || current.test_status !== "ready") return null;
@@ -127,7 +130,7 @@ class CatalogService {
       throw new AppError(404, "NOT_FOUND", "Test case not found");
     }
 
-    // Dropping a field a FILL step needs also makes 'ready' a false promise, exactly like editing steps.
+    // Xoá field mà một bước FILL đang cần cũng làm 'ready' thành lời hứa sai, y như sửa steps.
     return this._demoteIfBroken(id);
   }
   // Suite CRUD
@@ -152,7 +155,7 @@ class CatalogService {
         throw new AppError(
           409,
           "CONFLICT",
-          `suite_name "${data.suite_name}" already exists`,
+          `suite_name "${data.suite_name}" đã tồn tại`,
         );
       }
 
@@ -176,7 +179,7 @@ class CatalogService {
         throw new AppError(
           409,
           "CONFLICT",
-          `suite_name "${data.suite_name}" already exists`,
+          `suite_name "${data.suite_name}" đã tồn tại`,
         );
       }
 
@@ -196,7 +199,7 @@ class CatalogService {
         throw new AppError(
           409,
           "CONFLICT",
-          "The suite is referenced by a Specification and cannot be deleted",
+          "Suite đang có Specification tham chiếu, không thể xóa",
         );
       }
 
@@ -208,7 +211,7 @@ class CatalogService {
         throw new AppError(
           409,
           "CONFLICT",
-          "The suite is referenced by other data and cannot be deleted",
+          "Suite đang được dữ liệu khác tham chiếu, không thể xóa",
         );
       }
 
@@ -229,7 +232,7 @@ class CatalogService {
         throw new AppError(
           409,
           "CONFLICT",
-          `spec_code "${data.spec_code}" already exists`,
+          `spec_code "${data.spec_code}" đã tồn tại`,
         );
       }
 
@@ -237,7 +240,7 @@ class CatalogService {
         throw new AppError(
           400,
           "VALIDATION_ERROR",
-          "suite_id does not exist",
+          "suite_id không tồn tại",
         );
       }
 
@@ -260,7 +263,7 @@ class CatalogService {
         throw new AppError(
           409,
           "CONFLICT",
-          `spec_code "${data.spec_code}" already exists`,
+          `spec_code "${data.spec_code}" đã tồn tại`,
         );
       }
 
@@ -268,7 +271,7 @@ class CatalogService {
         throw new AppError(
           400,
           "VALIDATION_ERROR",
-          "The referenced data does not exist",
+          "Dữ liệu tham chiếu không tồn tại",
         );
       }
 
@@ -291,7 +294,7 @@ class CatalogService {
         throw new AppError(
           409,
           "CONFLICT",
-          "The specification is referenced by a Test Case and cannot be deleted",
+          "Specification đang được Test Case tham chiếu, không thể xóa",
         );
       }
 
@@ -358,7 +361,7 @@ class CatalogService {
         throw new AppError(
           409,
           "CONFLICT",
-          "The test case still has child data and cannot be deleted. Set test_status to deprecated instead.",
+          "Test case còn dữ liệu con, không thể xóa. Hãy chuyển test_status thành deprecated.",
         );
       }
 
@@ -366,12 +369,12 @@ class CatalogService {
     } catch (err) {
       if (err instanceof AppError) throw err;
 
-      // An FK from another table still references the test case.
+      // FK từ bảng khác vẫn tham chiếu đến testcase.
       if (err.code === "23503") {
         throw new AppError(
           409,
           "CONFLICT",
-          "The test case is referenced by other data and cannot be deleted",
+          "Test case đang được dữ liệu khác tham chiếu, không thể xóa",
         );
       }
 
@@ -415,14 +418,14 @@ class CatalogService {
 
     return (testCase.test_data ?? []).map((item) => toApi(item));
   }
-  // 'ready' is the promise "press Run and it works". Check before promising, instead of letting the run fail
-  // midway with the runner's own message — the rules come from the enforcer itself (runner/steps.js).
+  // 'ready' là lời hứa "bấm Run là chạy được". Kiểm trước khi hứa, thay vì để run fail giữa
+  // đường với thông báo của runner — luật lấy từ chính nơi thi hành (runner/steps.js).
   async _assertRunnable(id) {
     const kase = await this.catalogRepository.findCaseDetails(id);
     if (!kase) throw new AppError(404, "NOT_FOUND", "Test case not found");
 
     if (!kase.steps.length) {
-      throw new AppError(409, "NOT_RUNNABLE", "The case has no steps in test_steps yet");
+      throw new AppError(409, "NOT_RUNNABLE", "Case chưa có bước nào trong test_steps");
     }
 
     const have = new Set((kase.test_data || []).map((d) => d.field_name));
@@ -431,7 +434,7 @@ class CatalogService {
       throw new AppError(
         409,
         "NOT_RUNNABLE",
-        `Missing test_data for field: ${missing.join(", ")}`,
+        `Thiếu test_data cho field: ${missing.join(", ")}`,
       );
     }
   }

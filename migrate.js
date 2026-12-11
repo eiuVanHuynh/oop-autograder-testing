@@ -38,6 +38,14 @@ const migrationFiles = [
   "db/migrations/012_template_status.sql",
   // 013 tạo bảng bugs (Bug_Feedbacks cũ đã bị xoá khỏi schema).
   "db/migrations/013_bugs.sql",
+  // 014 index cho các khóa ngoại mà endpoint lọc theo (Postgres không tự tạo).
+  "db/migrations/014_indexes.sql",
+  // 015 thêm content/mime_type/token cho test_evidences (ảnh nằm trong DB, phục vụ qua /api/evidences/:token).
+  "db/migrations/015_evidence_content.sql",
+  // 016 tạo bảng rerun_requests (role Dev xin chạy lại, Admin/Tester duyệt — SRS mục 4).
+  "db/migrations/016_rerun_requests.sql",
+  // 017 nạp steps cho TC-22/28/29 và 4 template smoke cho SUT.
+  "db/migrations/017_smoke_templates.sql",
 ];
 
 // File SEED: ghi dữ liệu mẫu, và 010 còn DELETE sạch test_steps + test_data của TC-01…TC-12,
@@ -49,6 +57,7 @@ const seedFiles = new Set([
   "db/migrations/007_seed_users.sql",
   "db/migrations/009_seed_sample_template.sql",
   "db/migrations/010_seed_auth_postgres.sql",
+  "db/migrations/017_smoke_templates.sql",
 ]);
 
 async function databaseInUse(client) {

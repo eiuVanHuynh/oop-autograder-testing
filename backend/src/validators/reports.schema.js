@@ -1,9 +1,10 @@
 const { z } = require("zod");
 
-// Zod schemas for the reports group; the validate() middleware uses them.
+// Schema zod cho nhóm reports; middleware validate() dùng các schema này.
+// zod schemas for the reports group; the validate() middleware consumes them.
 //
-// To do:
-// - exportQuerySchema: format is 'pdf' | 'html'.
+// Cần làm / To do:
+// - exportQuerySchema: format là 'pdf' | 'html'.
 
 // TODO
 

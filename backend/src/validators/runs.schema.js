@@ -1,12 +1,13 @@
 const { z } = require("zod");
 const { ENVIRONMENTS } = require("./options");
 
-// Zod schemas for the runs group; the validate() middleware uses them.
+// Schema zod cho nhóm runs; middleware validate() dùng các schema này.
+// zod schemas for the runs group; the validate() middleware consumes them.
 //
-// To do:
-// - createRunSchema: templateId OR testIds, never both; env and timeout optional.
+// Cần làm / To do:
+// - createRunSchema: templateId HOẶC testIds, không cả hai; env, timeout tùy chọn.
 
-// :id in the URL must be numeric: without this step /runs/abc reaches SQL and becomes a 500 instead of a 400.
+// :id trong URL phải là số: thiếu bước này thì /runs/abc đi tới SQL và thành 500 thay vì 400.
 const runIdParamsSchema = z.object({
   id: z.coerce.number().int().positive(),
 });
@@ -18,7 +19,7 @@ const createRunSchema = z
       .array(z.string())
       .nonempty("testIds array cannot be empty")
       .optional(),
-    // An enum rather than free text: sending "prod" and believing it ran on production is a dangerous mistake.
+    // Enum thay vì chuỗi tự do: gửi "prod" rồi tưởng đã chạy trên production là sai nguy hiểm.
     env: z.enum(ENVIRONMENTS).optional(),
     timeout: z.number().int().positive().optional(),
   })
@@ -26,7 +27,7 @@ const createRunSchema = z
     (data) => {
       const hasTemplate = data.templateId !== undefined;
       const hasTests = data.testIds !== undefined;
-      // Exactly one of the two: templateId or testIds (never both, never neither)
+      // Phải chọn 1 trong 2: hoặc templateId, hoặc testIds (không được có cả 2, cũng không được trống cả 2)
       return (hasTemplate && !hasTests) || (!hasTemplate && hasTests);
     },
     {

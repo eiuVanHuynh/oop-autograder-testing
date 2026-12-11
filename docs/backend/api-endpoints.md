@@ -29,6 +29,9 @@ Là chỗ để **điền mã số cụ thể**. Ví dụ `GET /runs/:id` → mu
 
 Là **bộ lọc tùy chọn**. Ví dụ `GET /runs?status=failed` → chỉ lấy các lần chạy bị lỗi. Không ghi thì lấy tất cả.
 
+> ⚪ = **chưa có dòng code nào**, chỉ là kế hoạch. Đừng gọi, và đừng tin là có.
+> Đếm lại số endpoint thật: `cd backend && npm run routes`.
+
 ### Ký hiệu quyền hạn
 
 | Ký hiệu       | Ai được dùng                                                         |
@@ -77,10 +80,10 @@ Phục vụ các trang: **Login, Register, Forgot password**.
 | :-: | --- | --- | --- | --- |
 | 🔴 | `POST /auth/register` | Công khai | `201`, `400`, `409`, `429` | **Đăng ký tài khoản mới.** Gửi lên: họ tên, email, mật khẩu, nhập lại mật khẩu. Tài khoản mới **luôn là Viewer**, Admin sẽ nâng quyền sau. Trả `409` nếu email đã có người dùng. |
 | 🔴 | `POST /auth/login` | Công khai | `200`, `400`, `401`, `423`, `429` | **Đăng nhập.** Gửi email + mật khẩu (+ "Ghi nhớ đăng nhập"). Thành công thì trả về **"vé vào cửa" (token)** và thông tin user kèm vai trò. Sai mật khẩu → `401`. Tài khoản bị khóa → `423`. Thử sai quá nhiều lần → `429`. |
-| 🔴 | `GET /auth/me` | Mọi user | `200`, `401` | **"Tôi là ai?"** Khi người dùng mở lại web (F5), giao diện gọi cái này để biết họ còn đăng nhập không và có vai trò gì, từ đó ẩn/hiện nút cho đúng. |
+| 🟢 | `GET /auth/me` | Mọi user | `200`, `401` | **"Tôi là ai?"** Khi người dùng mở lại web (F5), giao diện gọi cái này để biết họ còn đăng nhập không và có vai trò gì, từ đó ẩn/hiện nút cho đúng. |
 | 🔴 | `POST /auth/logout` | Mọi user | `204`, `401` | **Đăng xuất.** Hủy "vé vào cửa" hiện tại. |
-| 🔴 | `POST /auth/forgot-password` | Công khai | `200`, `400`, `429` | **Quên mật khẩu.** Gửi email lên, hệ thống gửi link đặt lại mật khẩu về email. Luôn trả `200` **kể cả khi email không tồn tại** – để kẻ xấu không dò được email nào có trong hệ thống. |
-| 🔴 | `POST /auth/reset-password` | Công khai | `200`, `400`, `410` | **Đặt mật khẩu mới** bằng mã trong link email. Link quá hạn hoặc đã dùng rồi → `410`. *(Không cần lưu vào DB: mã là token có hạn 15 phút, tự mất hiệu lực sau khi đổi mật khẩu.)* |
+| ⚪ | `POST /auth/forgot-password` | Công khai | `200`, `400`, `429` | **CHƯA NỐI ROUTE — nhóm chốt không dùng dịch vụ ngoài, nên không có email service để gửi link.** Đường quên mật khẩu đang dùng là `PATCH /users/:id/password` (Admin đặt lại hộ) + `PATCH /users/me/password`. Code service vẫn còn, xem ô cảnh báo trong `services/auth.service.js`. **Quên mật khẩu.** Gửi email lên, hệ thống gửi link đặt lại mật khẩu về email. Luôn trả `200` **kể cả khi email không tồn tại** – để kẻ xấu không dò được email nào có trong hệ thống. |
+| ⚪ | `POST /auth/reset-password` | Công khai | `200`, `400`, `410` | **CHƯA NỐI ROUTE** (xem dòng trên). **Đặt mật khẩu mới** bằng mã trong link email. Link quá hạn hoặc đã dùng rồi → `410`. *(Không cần lưu vào DB: mã là token có hạn 15 phút, tự mất hiệu lực sau khi đổi mật khẩu.)* |
 | 🔴 | `GET /auth/google` | Công khai | `302` | **Đăng nhập bằng Google** – chuyển người dùng sang trang của Google. |
 | 🔴 | `GET /auth/google/callback` | Công khai | `302`, `401` | Google **trả người dùng về** đây sau khi họ đồng ý. Backend tạo/tìm tài khoản rồi chuyển về Dashboard. Người dùng bấm "Hủy" trên Google → `401`. |
 
@@ -99,7 +102,8 @@ Phục vụ trang: **User Management** (tab trong trang Lịch sử).
 | 🔴 | `POST /users` | Admin | `201`, `400`, `401`, `403`, `409` | **Admin tạo tài khoản hộ** (`fullName`, `email`, `password`, tùy chọn `role` + `status`; mặc định Viewer / active). Email trùng → `409` (ràng buộc `uq_users_email`, không kiểm-rồi-ghi). |
 | 🔴 | `PATCH /users/:id` | Admin | `200`, `400`, `401`, `403`, `404`, `409` | **Sửa họ tên / email.** Vai trò và trạng thái đi qua hai endpoint riêng bên dưới. |
 | 🟡 | `PATCH /users/me` | Mọi user | `200`, `400`, `401` | **Tự sửa hồ sơ cá nhân** (họ tên, ảnh đại diện). |
-| 🟡 | `PATCH /users/me/password` | Mọi user | `200`, `400`, `401` | **Đổi mật khẩu** (phải nhập đúng mật khẩu cũ). Sai mật khẩu cũ → `400`. |
+| 🟢 | `PATCH /users/me/password` | Mọi user | `204`, `400`, `401`, `409` | **Tự đổi mật khẩu** (phải nhập đúng mật khẩu hiện tại). Sai mật khẩu hiện tại → `401`; mật khẩu mới trùng mật khẩu cũ → `400`; tài khoản Google chưa có mật khẩu → `409`. Thành công trả `204` (không có gì để trả về). |
+| 🟢 | `PATCH /users/:id/password` | Admin | `204`, `400`, `401`, `403`, `404`, `409` | **Admin đặt lại mật khẩu hộ người đã quên.** Đây là đường "quên mật khẩu" dùng được của hệ thống, vì không có email service (mục 1). Admin nói lại mật khẩu tạm cho người đó, họ tự đổi bằng `PATCH /users/me/password`. Tự đặt lại cho mình → `400` (dùng đường trên); đặt lại cho một Admin khác → `409` (cùng luật `ADMIN_PROTECTED` với đổi vai trò / khóa / xóa). |
 | 🟡 | `DELETE /users/:id` | Admin | `204`, `400`, `401`, `403`, `404`, `409` | **Xóa hẳn tài khoản.** Không tự xóa mình → `400`; xóa một Admin → `409` (như đổi vai trò / khóa). Khuyến nghị: nên **khóa** thay vì xóa, để lịch sử "ai đã chạy test nào" không bị mất. |
 
 ---
@@ -107,6 +111,10 @@ Phục vụ trang: **User Management** (tab trong trang Lịch sử).
 ## 3. Thống kê cho Dashboard
 
 Phục vụ trang: **Dashboard** (các thẻ số liệu + biểu đồ).
+
+> ⚪ **Cả nhóm này chưa viết dòng code nào.** `/api/stats` không được mount trong `routes/index.js`;
+> các tệp controller/service/validator rỗng của nhóm đã bị xoá (tệp rỗng được mount vẫn trả 404 y như
+> không có tệp, nhưng lại làm người đọc tưởng đã có). Dashboard hiện tự tính số liệu từ `GET /runs`.
 
 | Ưu tiên | Endpoint | Quyền hạn | Status code | Ghi chú |
 | :-: | --- | --- | --- | --- |
@@ -164,18 +172,27 @@ Phục vụ trang: **Create new test** (nút Run + khung log), **RunDetail**, **
 | 🔴 | `POST /runs` | Admin, Tester | `202`, `400`, `401`, `403`, `404`, `409` | **Bấm "Run Test".** Gửi lên `{ templateId, env?, timeout? }` **hoặc** `{ testIds: ["TC-05", …] }`. Backend đọc `target_json` của template, đổi ra biểu thức `--grep`, tạo lần chạy và trả **mã số** ngay (`202` = "đã nhận, đang chạy"). Giao diện dùng mã số này để theo dõi log. Template không tồn tại → `404`. **Template không ra test case `ready` nào → `409`** (không gọi workflow, tránh báo `passed` giả). Viewer gọi → `403`. |
 | 🔴 | `GET /runs?q=&status=&from=&to=&page=` | Mọi user | `200`, `400`, `401` | **Lịch sử chạy test.** Tìm theo tên (`q`), lọc Đạt/Lỗi (`status`), lọc theo khoảng ngày (`from`→`to`), chia trang. Mỗi dòng có: mã, tên, người chạy, thời gian, trạng thái. Ngày sai định dạng → `400`. |
 | 🔴 | `GET /runs/:id` | Mọi user | `200`, `401`, `404` | **Xem chi tiết 1 lần chạy** (trang báo cáo): Đạt hay Lỗi, chạy mất bao lâu, chạy lúc nào, **so sánh Kết quả mong đợi vs Kết quả thực tế**, và bảng từng bước. |
-| 🔴 | `GET /runs/:id/logs/stream` | Mọi user | `200`, `401`, `404` | **Xem log trực tiếp** (chữ chạy liên tục trong khung log + thanh tiến độ). Kết nối được **giữ mở**, server có gì mới là đẩy ngay xuống – người dùng không cần bấm tải lại. *(Kỹ thuật: SSE.)* |
-| 🔴 | `GET /runs/:id/logs?after=` | Mọi user | `200`, `401`, `404` | **Phương án dự phòng** cho cái trên: giao diện **cứ vài giây hỏi một lần** "có log mới không?". `after` = "lấy các dòng sau dòng số X". Cần vì khi deploy lên **Vercel**, kết nối giữ mở lâu có thể bị cắt. |
+| ⚪ | `GET /runs/:id/logs/stream` | Mọi user | `200`, `401`, `404` | ⚪ **CHƯA CÓ CODE.** **Xem log trực tiếp** (chữ chạy liên tục trong khung log + thanh tiến độ). Kết nối được **giữ mở**, server có gì mới là đẩy ngay xuống – người dùng không cần bấm tải lại. *(Kỹ thuật: SSE.)* Route chưa khai báo và `runs.service.js` chưa có `streamRunLogs`; phần vỏ controller đã bị xoá vì nó chỉ có thể trả 500. Giao diện hiện dùng dòng dưới (polling). |
+| 🔴 | `GET /runs/:id/logs?after=` | Mọi user | `200`, `401`, `404` | ✅ **Đây là cái đang chạy thật.** Vốn là phương án dự phòng cho dòng trên: giao diện **cứ vài giây hỏi một lần** "có log mới không?". `after` = "lấy các dòng sau dòng số X". Cần vì khi deploy lên **Vercel**, kết nối giữ mở lâu có thể bị cắt. |
 | 🔴 | `POST /runs/:id/cancel` | Admin, Tester | `200`, `401`, `403`, `404`, `409` | **Bấm "Hủy"** để dừng test đang chạy. Test đã chạy xong rồi thì không hủy được → `409`. |
 | 🔴 | `POST /runs/:id/rerun` | Admin, Tester | `202`, `401`, `403`, `404` | **Bấm "Chạy lại"** – đọc `test_runs.config_json` của lần chạy cũ và gửi lại y nguyên, tạo một lần chạy **mới**. Lần chạy cũ vẫn giữ trong lịch sử. |
-| 🔴 | `GET /runs/:id/results/:resultId/evidences` | Mọi user | `200`, `401`, `404` | **Xem bằng chứng** của một bước – cả bước lỗi lẫn bước đạt: ảnh chụp màn hình, file ghi lại quá trình chạy (trace). |
-| 🟡 | `DELETE /runs/:id` | Admin | `204`, `401`, `403`, `404`, `409` | **Xóa một lần chạy** khỏi lịch sử. Đang chạy dở → `409` (phải hủy trước). |
+| 🟢 | `POST /runs/:id/rerun-requests` | Admin, Tester, Dev | `201`, `400`, `401`, `403`, `404`, `409` | **Dev bấm "Request re-run"** – chỉ GHI một yêu cầu, không chạy test. Body: `{ reason? }` (≤ 500 ký tự); chạy lại *cái gì* lấy từ `config_json` của run cũ, không lấy từ client. Run không tồn tại → `404`. Run đó đã có một yêu cầu đang chờ → `409 REQUEST_PENDING` (chỉ một yêu cầu chờ cho mỗi run, `ux_rerun_requests_pending`). |
+| 🟢 | `GET /rerun-requests?status=` | Mọi user | `200`, `400`, `401` | **Hàng đợi yêu cầu chạy lại.** Mỗi dòng kèm `runName`, `environment`, `runConfig` (để giao diện mở trang Run Test với template điền sẵn) và tên người xin / người quyết định. `status`: `PENDING` / `APPROVED` / `REJECTED`. |
+| 🟢 | `POST /rerun-requests/:id/approve` · `.../reject` | Admin, Tester | `200`, `401`, `403`, `404`, `409` | **Duyệt / từ chối.** Duyệt chỉ ghi quyết định, **không tự chạy test**: người duyệt vẫn phải bấm Run Test (giao diện dùng `runConfig` điền sẵn form). Yêu cầu đã được quyết định rồi → `409 ALREADY_DECIDED`. |
+| 🟢 | `PATCH /rerun-requests/:id` | Admin | `200`, `400`, `401`, `403`, `404`, `409` | **Đặt lại trạng thái** khi duyệt nhầm, hoặc duyệt rồi mà chưa kịp chạy test. Body: `{ status }`. Về `PENDING` thì xoá `decided_by`/`decided_at`; nếu run đó đã có một yêu cầu khác đang chờ → `409`. Chỉ Admin: Tester quyết định được nhưng sửa lại quyết định đã ghi là việc của Admin. |
+| 🟢 | `GET /runs/:id/results/:resultId/evidences` | Mọi user | `200`, `401`, `404` | **Xem bằng chứng** của một bước – cả bước lỗi lẫn bước đạt: ảnh chụp màn hình, file ghi lại quá trình chạy (trace). Trả về **danh sách**, mỗi dòng có `file_path`: với ảnh đó là URL tải được (`/api/evidences/:token`), với trace là đường dẫn trong artifact của GitHub Actions. `resultId` không thuộc run này → `404`, không phải danh sách rỗng. *(`GET /:id/results` cũng đã kèm mảng `evidences` của từng case; đường riêng này để báo sai `resultId`.)* |
+| 🟢 | `GET /evidences/:token` | Admin, Tester, Dev | `200`, `400`, `401`, `403`, `404` | **Chính file bằng chứng** (bytes, không phải JSON). Ảnh chụp màn hình có thể chứa dữ liệu thật của người dùng nên nó theo đúng quyền như mọi dữ liệu khác; `viewer` → `403`. `token` sai định dạng → `400`, không có file → `404`. ⚠️ Vì phải có header `Authorization`, thẻ `<img src>` **không** tải được: frontend gọi bằng API rồi nhúng `data:` URL (`runService.getEvidenceDataUrl`). `Cache-Control: private` để proxy/CDN dùng chung không giữ bản sao. |
+| ⚪ | `DELETE /runs/:id` | Admin | `204`, `401`, `403`, `404`, `409` | ⚪ **CHƯA CÓ CODE.** **Xóa một lần chạy** khỏi lịch sử. Đang chạy dở → `409` (phải hủy trước). Route chưa khai báo và `runs.service.js` chưa có `deleteRun`; phần vỏ controller đã bị xoá. |
 
 ---
 
 ## 7. Báo cáo, Xuất file & Chia sẻ
 
 Phục vụ trang: **RunDetail** (nút Tải PDF / Export HTML / Copy link) và **Test History** (cột tick chọn để xuất nhiều cái).
+
+> ⚪ **Cả nhóm này chưa viết dòng code nào.** `/api/reports` không được mount trong `routes/index.js`;
+> các tệp rỗng của nhóm đã bị xoá (xem ghi chú ở mục 3). Trang báo cáo hiện tự sinh HTML ở phía
+> frontend (`models/reportHtml.js`), nên nút Export vẫn chạy; link chia sẻ thì chưa có.
 
 | Ưu tiên | Endpoint | Quyền hạn | Status code | Ghi chú |
 | :-: | --- | --- | --- | --- |
@@ -197,10 +214,10 @@ Phục vụ trang: **RunDetail** (nút Tải PDF / Export HTML / Copy link) và 
 | 🟢 | `GET /ingest/runs/:id/plan` | Máy (API key) | `200`, `401`, `404`, `409` | **Kế hoạch chạy** – một lần gọi trả mọi test case của run kèm `test_steps` + `test_data`. CI không nối thẳng DB (mục 5 của backend-design). `data_value` giữ nguyên dạng `env:TEN_BIEN`; nơi chạy test tự giải từ GitHub Secrets. |
 | 🟢 | `POST /ingest/runs/:id/ci-run-id` | Máy (API key) | `200`, `401`, `404` | **Báo `GITHUB_RUN_ID` về** – `workflow_dispatch` không trả id lần chạy, không có đường này thì `POST /runs/:id/cancel` không hủy được workflow. |
 | 🔴 | `POST /ingest/runs` | Máy (API key) | `201`, `400`, `401` | **Báo "bắt đầu chạy"** – tạo một lần chạy mới, kèm thông tin: trình duyệt, môi trường, nhánh code, người chạy. |
-| 🔴 | `POST /ingest/runs/:id/results` | Máy (API key) | `201`, `400`, `401`, `404` | **Gửi kết quả từng test case**: đạt/lỗi, kết quả thực tế, thời gian chạy, thông báo lỗi. Có thể gửi nhiều kết quả một lúc. |
+| 🔴 | `POST /ingest/runs/:id/results` | Máy (API key) | `201`, `400`, `401`, `404` | **Gửi kết quả từng test case**: đạt/lỗi, kết quả thực tế, thời gian chạy, thông báo lỗi. Có thể gửi nhiều kết quả một lúc. Trả về `{ saved, unknown, results: [{ code, executionId }] }` — `executionId` là thứ duy nhất cho CI biết gắn ảnh vào kết quả nào, vì route đọc kết quả đòi JWT người dùng mà CI không có. |
 | 🔴 | `POST /ingest/runs/:id/logs` | Máy (API key) | `202`, `400`, `401`, `404` | **Gửi từng dòng log** khi đang chạy, để người xem trên web thấy chữ chạy trực tiếp (mục 6). *(Log chỉ lưu tạm, bị xóa sau khi lần chạy kết thúc.)* |
 | 🔴 | `PATCH /ingest/runs/:id/finish` | Máy (API key) | `200`, `400`, `401`, `404`, `409` | **Báo "đã chạy xong"** – ghi giờ kết thúc và kết quả chung. Gọi 2 lần cho cùng một lần chạy → `409`. |
-| ⚪ | `POST /ingest/results/:id/evidences` | Máy (API key) | `201`, `400`, `401`, `404`, `413` | **Gửi ảnh chụp màn hình / file trace** của test bị lỗi. *Chưa làm — chốt là để `test_evidences` rỗng ở bản này; trace/screenshot hiện chỉ nằm trong artifact của GitHub Actions (7 ngày).* |
+| 🟢 | `POST /ingest/results/:id/evidences` | Máy (API key) | `201`, `400`, `401`, `404`, `413` | **Gửi ảnh chụp màn hình / file trace** của test bị lỗi. Mỗi phần tử: `{ type, path, data?, mime? }`. Có `data` (base64 của chính file) thì backend **giữ luôn bytes trong `test_evidences.content`** và đặt `file_path` thành URL công khai `/api/evidences/<token>` — nhờ vậy trang báo cáo hiện được ảnh. Không có `data` thì chỉ ghi `path` (reporter làm vậy với trace, vì zip nặng vài MB). Trần mỗi file ~1.1 MB (`MAX_DATA_CHARS`), vượt thì `400`; cả body vượt 2 MB thì `413` — reporter tự bỏ file quá nặng và ghi một dòng cảnh báo. Bytes nằm trong Postgres vì Vercel không ghi được đĩa và dự án không có object storage; khi dung lượng thành vấn đề thì chuyển sang object storage và chỉ giữ key. |
 
 ---
 
@@ -260,16 +277,18 @@ Nguồn chuẩn về vai trò: [`../architecture/SRS.md`](../architecture/SRS.md
 | Xem Dashboard, Lịch sử, Báo cáo, Template | ✔ | ✔ | ✔ | ✔ |
 | Xem log, chuỗi bước chi tiết, bằng chứng | ✔ | ✔ | ✔ | ✔ |
 | Xuất báo cáo, tạo link chia sẻ | ✔ | ✔ | ✔ | ✔ |
-| Request chạy lại | ✔ | ✔ | ✔ | ✘ |
+| Xin chạy lại (`POST /runs/:id/rerun-requests`) | ✔ | ✔ | ✔ | ✘ |
+| Duyệt / từ chối yêu cầu chạy lại | ✔ | ✔ | ✘ | ✘ |
+| Đặt lại trạng thái yêu cầu đã quyết định | ✔ | ✘ | ✘ | ✘ |
 | Chạy test / Hủy | ✔ | ✔ | ✘ | ✘ |
 | Thêm / sửa / xóa Template, bộ test, đặc tả, test case | ✔ | ✔ | ✘ | ✘ |
 | Báo lỗi (Bug) | ✔ | ✔ | ✔ | ✘ |
 | Quản lý thành viên (đổi vai trò, khóa tài khoản) | ✔ | ✘ | ✘ | ✘ |
 | Xóa lần chạy khỏi lịch sử | ✔ | ✘ | ✘ | ✘ |
 
-> ⚠️ Vai trò **Dev** mới được giữ lại theo nguồn chuẩn (trước đó `backend-design.md` đề xuất bỏ). Các dòng của `Dev` ở trên là
-> **suy ra từ SRS mục 4**, nhóm cần xác nhận – nhất là "Request chạy lại" (gửi yêu cầu cho Admin/Tester hay tự gọi `POST /runs`? – đề xuất: cho gọi `POST /runs/:id/rerun`)
-> và quyền báo lỗi. Bảng ký hiệu quyền hạn ở mục 0 cũng cần bổ sung dòng **Dev**.
+> ⚠️ Vai trò **Dev** được giữ lại theo nguồn chuẩn (trước đó `backend-design.md` đề xuất bỏ). Bảng ký hiệu quyền hạn ở mục 0 cũng cần bổ sung dòng **Dev**.
+>
+> ✅ **Đã chốt (issue #97):** "Request chạy lại" là **gửi yêu cầu cho Admin/Tester duyệt**, không phải Dev tự gọi `POST /runs/:id/rerun` — xem 4 endpoint `rerun-requests` ở mục 6. Dev **không** chạy test được, kể cả chạy lại. Bảng trên là hành vi THẬT của code (`routes/rerunRequests.routes.js`, `runs.routes.js`), không còn là suy luận.
 
 ## Phụ lục B – Những thứ Database cần bổ sung để làm được các endpoint trên
 

@@ -1,13 +1,14 @@
 const { z } = require("zod");
 const { emailField } = require("./options");
 
-// Zod schemas for the auth group; the validate() middleware uses them.
+// Schema zod cho nhóm auth; middleware validate() dùng các schema này.
+// zod schemas for the auth group; the validate() middleware consumes them.
 //
-// To do:
+// Cần làm / To do:
 // - registerSchema, loginSchema, forgotSchema, resetSchema.
 
 const registerSchema = z.object({
-  email: emailField, // lowercased: see the emailField note in validators/options.js
+  email: emailField, // hạ chữ: xem ghi chú emailField ở validators/options.js
   password: z.string().min(6, "Password must be at least 6 characters long"),
   fullName: z.string().min(2, "Full name cannot be empty"),
 });

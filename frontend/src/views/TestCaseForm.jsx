@@ -38,16 +38,19 @@ import { canManageCases } from "../models/permissions";
 import { listTemplates } from "../services/templateService";
 
 const inputCls =
-  "w-full h-10 px-3 bg-white border border-gray-300 rounded-lg text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:text-gray-400";
+  "w-full h-10 px-3 bg-white border border-gray-300 rounded-lg text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:text-gray-500";
 const areaCls = inputCls.replace("h-10 ", "py-2 ");
 const CODE_MAX = 30; // test_cases.tc_code VARCHAR(30)
 
-// Nhãn thân thiện cho 4 action mà bộ chạy test thật sự hiểu (models/testSteps.js).
+// Nhãn thân thiện cho 5 action mà bộ chạy test thật sự hiểu (models/testSteps.js).
 const ACTIONS = [
   { value: "NAVIGATE", label: "Go to page", hint: "Open a path, e.g. /login" },
   { value: "FILL", label: "Type text", hint: "Type a value into an input" },
   { value: "CLICK", label: "Click", hint: "Click a button or link" },
   { value: "VERIFY", label: "Check", hint: "Check an element is visible, or check the current URL" },
+  { value: "WAIT", label: "Wait", hint: "Pause for some milliseconds, e.g. 6000" },
+  { value: "UPLOAD", label: "Upload file", hint: "Pick a file or folder from the fixtures folder into a file input" },
+  { value: "DOWNLOAD", label: "Click to download", hint: "Click and check that a non-empty file is downloaded" },
 ];
 
 const LOCATOR_LABEL = { placeholder: "Placeholder", text: "Visible text", role: "ARIA role", css: "CSS selector" };
@@ -94,6 +97,9 @@ function describeStep(s) {
       ? `Check that ${locatorText(s.target)} is visible`
       : "Check that the page URL equals data “expected_url”";
   }
+  if (a === "UPLOAD") return `Upload the file in data “${s.field?.trim() || "?"}” into ${locatorText(s.target)}`;
+  if (a === "DOWNLOAD") return `Click ${locatorText(s.target)} and check a file is downloaded`;
+  if (a === "WAIT") return `Wait ${s.target.trim() || "…"} ms`;
   return "";
 }
 
@@ -103,9 +109,11 @@ function explain(s) {
   const out = [];
   const val = isLocatorAction(s.action) ? splitTarget(s.target).value.trim() : s.target.trim();
   if (s.action === "NAVIGATE" && !val) out.push({ level: "error", text: "Enter a path, e.g. /login." });
-  if ((s.action === "FILL" || s.action === "CLICK") && !val)
+  if (s.action === "WAIT" && !(Number(val) >= 1 && Number(val) <= 60000))
+    out.push({ level: "error", text: "Enter milliseconds from 1 to 60000, e.g. 6000." });
+  if ((s.action === "FILL" || s.action === "CLICK" || s.action === "UPLOAD" || s.action === "DOWNLOAD") && !val)
     out.push({ level: "error", text: "Tell the runner which element to use." });
-  if (s.action === "FILL" && !s.field?.trim())
+  if ((s.action === "FILL" || s.action === "UPLOAD") && !s.field?.trim())
     out.push({ level: "warn", text: "No data field set — the runner will guess “username” or “password”." });
   return out;
 }
@@ -141,7 +149,7 @@ function Field({ label, required, hint, error, children, className = "" }) {
       {error ? (
         <p className="mt-1 text-xs text-red-600">{error}</p>
       ) : (
-        hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>
+        hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>
       )}
     </div>
   );
@@ -280,8 +288,10 @@ function TestCaseFormInner({ viewing }) {
     const wasLoc = isLocatorAction(s.action);
     const isLoc = isLocatorAction(action);
     let target = s.target;
-    if (wasLoc !== isLoc || !s.action) target = isLoc ? `${action === "FILL" ? "placeholder" : "text"}=` : "";
-    setStep(s.key, { action, target, field: action === "FILL" ? s.field : "" });
+    const emptyLoc = isLoc && /^[a-z]+=$/.test(s.target || ""); // chưa gõ gì: đổi tiền tố theo hành động mới
+    if (wasLoc !== isLoc || !s.action || emptyLoc) target = isLoc ? `${action === "FILL" ? "placeholder" : action === "UPLOAD" ? "css" : "text"}=` : "";
+    else if (!isLoc && s.action !== action) target = ""; // đường dẫn ↔ mili-giây cũng vô nghĩa với nhau
+    setStep(s.key, { action, target, field: action === "FILL" || action === "UPLOAD" ? s.field : "" });
   };
   const move = (i, d) =>
     setSteps((l) => {
@@ -396,7 +406,7 @@ function TestCaseFormInner({ viewing }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="page page--narrow">
       <PageHeader
         breadcrumb={["Test Cases", viewing ? form.code || "Details" : editing ? form.code || "Edit" : from ? "Duplicate" : "New"]}
         title={viewing ? "Test Case Details" : editing ? "Edit Test Case" : from ? "Duplicate Test Case" : "Create Test Case"}
@@ -567,12 +577,19 @@ function TestCaseFormInner({ viewing }) {
                       </div>)}
                     </div>
 
-                    {!s.action && <p className="mt-2 pl-8 text-xs text-gray-400">Choose what this step does.</p>}
+                    {!s.action && <p className="mt-2 pl-8 text-xs text-gray-500">Choose what this step does.</p>}
 
                     {s.action === "NAVIGATE" && (
                       <div className="mt-2 pl-8">
                         <input className={inputCls} placeholder="/login" value={s.target}
                                onChange={(e) => setStep(s.key, { target: e.target.value })} />
+                      </div>
+                    )}
+
+                    {s.action === "WAIT" && (
+                      <div className="mt-2 pl-8">
+                        <input className={`${inputCls} font-mono`} inputMode="numeric" placeholder="6000" value={s.target}
+                               onChange={(e) => setStep(s.key, { target: e.target.value.replace(/\D/g, "") })} />
                       </div>
                     )}
 
@@ -587,10 +604,10 @@ function TestCaseFormInner({ viewing }) {
                                  placeholder={s.action === "VERIFY" ? "Leave empty to check the current URL" : LOCATOR_HELP[loc.kind]}
                                  onChange={(e) => setStep(s.key, { target: joinTarget(loc.kind, e.target.value) })} />
                         </div>
-                        {s.action === "FILL" && (
+                        {(s.action === "FILL" || s.action === "UPLOAD") && (
                           <div className="grid items-center gap-2 sm:grid-cols-[190px_minmax(0,1fr)]">
-                            <span className="text-xs font-medium text-gray-600">Value from data field</span>
-                            <input className={`${inputCls} font-mono`} list="data-names" placeholder="username"
+                            <span className="text-xs font-medium text-gray-600">{s.action === "UPLOAD" ? "File path from data field" : "Value from data field"}</span>
+                            <input className={`${inputCls} font-mono`} list="data-names" placeholder={s.action === "UPLOAD" ? "upload_file" : "username"}
                                    value={s.field} onChange={(e) => setStep(s.key, { field: e.target.value.trim() })} />
                           </div>
                         )}
@@ -705,12 +722,12 @@ function TestCaseFormInner({ viewing }) {
               <div className="border-t border-gray-100 pt-3">
                 <h3 className="m-0 mb-2 text-sm font-semibold text-gray-900">Used in templates</h3>
                 {templates.filter((t) => t.targetTestIds?.includes(form.code)).length === 0 ? (
-                  <p className="m-0 text-sm text-gray-400">Not used by any template yet.</p>
+                  <p className="m-0 text-sm text-gray-500">Not used by any template yet.</p>
                 ) : (
                   <ul className="m-0 list-none space-y-1 p-0 text-sm">
                     {templates.filter((t) => t.targetTestIds?.includes(form.code)).map((t) => (
                       <li key={t.id}>
-                        <Link to="/templates" className="text-brand-600 hover:underline">{t.name}</Link>
+                        <Link to={`/templates/${t.id}`} className="text-brand-600 hover:underline">{t.name}</Link>
                       </li>
                     ))}
                   </ul>
@@ -737,7 +754,7 @@ function TestCaseFormInner({ viewing }) {
               Cancel
             </button>
           </div>
-          <p className="m-0 text-xs text-gray-400">
+          <p className="m-0 text-xs text-gray-500">
             {editing && status === "ready"
               ? "This case is ready to run. Saving it while the checklist has gaps puts it back to draft."
               : "A draft can be saved any time. Only “ready” cases can be included in a run."}

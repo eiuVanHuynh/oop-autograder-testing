@@ -6,17 +6,34 @@
 > **Bộ mã chuẩn: `TC-01` → `TC-31` (31 test case).** Các tài liệu cũ ghi "TC-01 → TC-44" là sai, đã được sửa.
 > `Source Reference` trỏ tới mục trong tài liệu đặc tả kỹ thuật của **SUT**, không phải `SRS.md` của repo này.
 
-## Trạng thái tự động hóa (cập nhật 17/10/2026)
+## Trạng thái tự động hóa (cập nhật 02/12/2026)
 
-| Nhóm | Test case | Spec Playwright | Steps/Data trong DB | Trạng thái |
-| --- | --- | --- | --- | --- |
-| Xác thực & Quản lý người dùng | TC-01 → TC-12, TC-31 | `automation/tests/auth/auth.spec.js` | `db/migrations/002_auth_steps_data.sql` | Đã có spec |
-| Nộp bài & Chấm điểm | TC-13 → TC-22 | `automation/tests/submission/submission.spec.js` | ⚠️ thiếu `003_submission_steps_data.sql` | Spec còn hard-code dữ liệu |
-| Quản lý của Giảng viên | TC-23 → TC-30 | ⚠️ chưa có (thư mục `automation/tests/lecturer/` chưa tạo) | `db/migrations/004_lecturer_steps_data.sql` | Có dữ liệu, thiếu spec |
+Mọi TC chạy qua **một** spec diễn giải chung `automation/tests/srs/plan.spec.js`, đọc `test_steps`/`test_data` từ DB.
+Steps nằm ở `010_seed_auth_postgres.sql` (TC-01, 02, 03, 04, 05, 07) và `017_smoke_templates.sql` (các TC còn lại).
+Từ vựng step: `NAVIGATE`, `FILL`, `CLICK`, `VERIFY`, `WAIT`, `UPLOAD`, `DOWNLOAD`; `{{num}}` trong target/data = 6 số cố định trong một lần chạy.
+
+| TC | Trạng thái | Kiểm được gì (và chưa kiểm được gì) |
+| --- | --- | --- |
+| 01, 02 | ready | Đăng nhập đúng, đăng nhập sai |
+| 03, 04, 05, 06, 07 | **bỏ qua**, chạy tay | Google không cho phép automation; TC-06/07 cần hộp thư thật để nhận email reset: `docs/manual-tests/` |
+| 08, 10, 11 | ready | Tự tạo user `2099{{num}}`, sửa tên / đặt mật khẩu, rồi xoá user. IRN 7 số của seed không sửa được (form đòi 10 số) |
+| 09 | ready | CSV ở Quarters chỉ **ghi danh** user có sẵn, không tạo tài khoản: SUT báo `5 not found in the system` |
+| 12 | ready | Khoá rồi khôi phục `2099002` |
+| 13, 14, 21, 22 | ready | Chọn lab, nộp `valid_full` (tổng 83/100), mở tab Declaration, trang lịch sử |
+| 15 | ready | Thư mục sai tên bị **từ chối cả bài** (`Invalid folder structure`), khác kỳ vọng "chỉ challenge sai bị 0 điểm" |
+| 14, 16–20 | ready | Rubric `AUTOTEST Lab 1` = Import solution từ `automation/fixtures/solution_lab1` + operational testcase `AUTOTEST isHonor` (`new Student("S1","An",3.5)` rồi `isHonor() == true`). Điểm: `valid_full` 83 (challenge 1 = 84); TC-16 MMD 45/100; TC-17 Declaration 90/100; TC-18 logic sai → 51/100; TC-19 thiếu diagram → 66/100; TC-20 thiếu challenge_2 → 0/100, tổng 42 |
+| 23, 24, 25 | ready | Tạo/xoá lab; class + field; quan hệ MMD; đều lưu và xoá lab tạm ở cuối |
+| 26, 27 | ready | TC-26: lab tạm, lưu cấu trúc, tạo testcase FIELD_STATE (field chọn từ danh sách). TC-27: thả `Student.java` tham chiếu, Run all, kỳ vọng FAILED (không có `Student()`) |
+| 28, 29 | ready | Dashboard hiện thống kê; bấm dòng sinh viên ở trang Score mở lịch sử nộp. **Chưa** kiểm làm mới real-time |
+| 30 | ready | Tải về PDF, SVG, Excel (file không rỗng); chưa kiểm nội dung file |
+| 31 | ready | Sinh viên vào `/lecturer-users` bị đưa về trang sinh viên |
+
+SUT giới hạn request theo IP (khoảng 30 lần đọc / 5 giây) và 30 bài nộp mỗi ngày mỗi sinh viên. Bộ chạy nghỉ `CASE_GAP_MS` (mặc định 6000 ms) giữa các case.
+Dữ liệu cần có sẵn trong SUT: quarter hiện tại, lab `AUTOTEST Lab 1`, sinh viên `2099001`/`2099002`, giảng viên `2099900`.
 
 Selector, route và thông báo lỗi thật của SUT: [`sut-reference.md`](./sut-reference.md).
 
-TC-03, TC-04, TC-05, TC-07 phụ thuộc tài khoản Google và hộp thư test → tạm kiểm thử thủ công, xem mục X3 trong
+TC-03, TC-04, TC-05, TC-06, TC-07 phụ thuộc tài khoản Google và hộp thư test (TC-03, TC-05 cần lecturer tạo user bằng Users > Add New User và thêm vào quarter hiện tại trước) → tạm kiểm thử thủ công, xem mục X3 trong
 [`../database/phan-cong-db-va-du-lieu.md`](../database/phan-cong-db-va-du-lieu.md).
 
 
@@ -24,9 +41,9 @@ TC-03, TC-04, TC-05, TC-07 phụ thuộc tài khoản Google và hộp thư test
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **TC-01** | Xác thực & Quản lý Người dùng | Đăng nhập IRN & Mật khẩu | Click nút "Sign In" | Mã sinh viên/giảng viên (IRN) và mật khẩu hợp lệ | Xác thực mã băm mật khẩu, thiết lập phiên làm việc và chuyển hướng đến dashboard tương ứng. | Section 3.2.1 (FR-1), 3.4.2.1.2, 4.2.1 |
 | **TC-02** | Xác thực & Quản lý Người dùng | Đăng nhập thất bại (Sai thông tin) | Click nút "Sign In" | IRN hoặc mật khẩu không chính xác | Từ chối xác thực, hiển thị thông báo lỗi và giữ nguyên ở trang đăng nhập. | Section 3.2.1 (FR-1), 3.4.2.1.2, 4.2.1 |
-| **TC-03** | Xác thực & Quản lý Người dùng | Đăng nhập Google OAuth (Domain EIU) | Click nút "Sign in with Google" | Tài khoản Google thuộc domain `@eiu.edu.vn` | Xác thực thành công qua OAuth, chuyển hướng trực tiếp đến dashboard theo vai trò. | Section 3.2.1 (FR-1, FR-2), 3.4.2.1.1, 4.2.1 |
+| **TC-03** | Xác thực & Quản lý Người dùng | Đăng nhập Google OAuth (Domain EIU) | Click nút "Sign in with Google" | Tài khoản Google thuộc domain `@eiu.edu.vn`, đã được lecturer tạo user và thêm vào quarter hiện tại | Xác thực thành công qua OAuth, chuyển hướng trực tiếp đến dashboard theo vai trò. | Section 3.2.1 (FR-1, FR-2), 3.4.2.1.1, 4.2.1 |
 | **TC-04** | Xác thực & Quản lý Người dùng | Từ chối Google OAuth (Sai domain) | Click nút "Sign in with Google" | Tài khoản Google ngoài domain trường (vd: `@gmail.com`) | Chặn truy cập. ⚠️ Giao diện hiện `Unable to sign in with Google. Please try again.` – **không** nhắc tới domain. Backend chặn bằng `allowed-domain: eiu.edu.vn` nhưng message bị frontend nuốt. | Section 3.2.1 (FR-2), 4.2.1 |
-| **TC-05** | Xác thực & Quản lý Người dùng | Thiết lập tài khoản Google lần đầu | Click **`Complete Setup`** | Người dùng mới đăng nhập Google lần đầu; form chỉ có **`IRN`** · **`Password`** · **`Confirm Password`** (`FirstTimeSetupUI.jsx:126-185`). ⚠️ Ma trận cũ ghi thêm `Name` và `Ngày sinh (tùy chọn)` – **cả hai đều không có**; Ngày sinh đã bị xóa khỏi toàn bộ SUT (`grep -rn dateOfBirth` = 0 dòng ở `backend/src/main/java` và `frontend/src`, SUT `b17d855`) | Liên kết tài khoản Google, tạo hồ sơ và chuyển hướng vào dashboard. | Section 3.2.1 (FR-3), 3.4.2.1.1, 4.2.1 |
+| **TC-05** | Xác thực & Quản lý Người dùng | Thiết lập tài khoản Google lần đầu | Click **`Complete Setup`** | Người dùng mới đăng nhập Google lần đầu; form chỉ có **`IRN`** · **`Password`** · **`Confirm Password`** (`FirstTimeSetupUI.jsx:126-185`). ⚠️ Ma trận cũ ghi thêm `Name` và `Ngày sinh (tùy chọn)` – **cả hai đều không có**; Ngày sinh đã bị xóa khỏi toàn bộ SUT (`grep -rn dateOfBirth` = 0 dòng ở `backend/src/main/java` và `frontend/src`, SUT `b17d855`) | Liên kết tài khoản Google, tạo hồ sơ và chuyển hướng vào dashboard. ⚠️ Chưa kiểm chứng được (08/12/2026): đăng nhập Google luôn lỗi (DF-01) nên không tới được trang này. | Section 3.2.1 (FR-3), 3.4.2.1.1, 4.2.1 |
 | **TC-06** | Xác thực & Quản lý Người dùng | Yêu cầu khôi phục mật khẩu qua email | Click "Forgot Password" -> Gửi liên kết | Địa chỉ email trường hợp lệ đã đăng ký | Tạo token đặt lại mật khẩu, gửi email xác nhận và hiển thị thông báo trên giao diện. | Section 3.2.1 (FR-4), 3.4.2.2, 4.2.1 |
 | **TC-07** | Xác thực & Quản lý Người dùng | Đặt lại mật khẩu qua liên kết email | Mở link trong email -> Nhập mật khẩu mới -> Submit | Mật khẩu mới và xác nhận mật khẩu khớp nhau | Cập nhật mật khẩu thành công, chuyển hướng người dùng về trang đăng nhập. | Section 3.2.1 (FR-4), 3.4.2.2 |
 | **TC-08** | Xác thực & Quản lý Người dùng | Giảng viên thêm tài khoản đơn lẻ | Click nút thêm sinh viên/tạo user | Mã IRN, Tên, Email và Vai trò (Role) | Tạo tài khoản thành công và hiển thị trong danh sách Quản lý Người dùng. | Section 3.4.2.5.1, 4.2.13 |

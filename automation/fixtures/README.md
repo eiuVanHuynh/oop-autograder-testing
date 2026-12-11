@@ -25,7 +25,7 @@ IRN dùng đầu `2099` (10 chữ số, giả) để không trùng sinh viên th
 
 ## Bài nộp cho TC-13 → TC-22
 
-Mỗi kịch bản là một thư mục gốc hoàn chỉnh, có thể upload nguyên thư mục. Mỗi kịch bản (trừ khi ghi khác) có `challenge_1` và `challenge_2`, mỗi challenge gồm `Solution.java` + `Diagram.mmd`.
+Mỗi kịch bản là một thư mục gốc hoàn chỉnh, có thể upload nguyên thư mục. Mỗi kịch bản (trừ khi ghi khác) có `challenge_1` và `challenge_2`, mỗi challenge gồm `Student.java (challenge_1) / Shape.java + Circle.java (challenge_2)` + `Diagram.mmd`.
 
 | Kịch bản (`submissions/...`) | Test case | Khác với valid_full | Kết quả dự kiến |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Dropzone nhận tối đa 10 MB. Không commit file lớn vào Git, hãy tạo n
 
 ```js
 await page.locator('input[type="file"]').setInputFiles({
-  name: 'Solution.java',
+  name: 'Student.java',
   mimeType: 'text/plain',
   buffer: Buffer.alloc(11 * 1024 * 1024, 'a'),
 });
