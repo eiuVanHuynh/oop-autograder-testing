@@ -57,7 +57,7 @@ Lưu ý: React 19 là của **nền tảng test**. "React 18 / Spring Boot 3.2.2
 | Nhóm | TC | Steps trong DB | Cách chạy | Ghi chú |
 |---|---|---|---|---|
 | Auth & User | TC-01, 02, 06, 08–12 | Có (`002`) | Tự động qua `plan.spec.js` | 8 TC |
-| Auth thủ công | TC-03, 04, 05, 07 | Có (`002`), nhưng chạy tay | Thủ công (OAuth/email) | 4 TC, biên bản trong `docs/manual-tests/` |
+| Auth thủ công | TC-03, 04, 05, 06, 07 | Có (`010`), nhưng chạy tay | Thủ công (OAuth/email) | 5 TC, biên bản trong `docs/manual-tests/` |
 | Role guard | TC-31 | Có (`002`) | Tự động | Nhóm Lecturer theo ma trận nhưng steps nằm ở `002` |
 | Submission | TC-13–22 | **Không có** (thiếu `003`) | Chưa chạy được | 10 TC, issue C1 |
 | Lecturer | TC-28, 29, 30 | Có (`004`), đúng mã | Chưa có evidence chạy | |
