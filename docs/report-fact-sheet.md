@@ -20,7 +20,7 @@
 | Endpoint chưa có | `/api/stats`, `/api/reports` đã mount nhưng controller rỗng | cuối output `npm run routes` |
 | Test backend | **101** lời gọi `it/test` trong **8** file (số tĩnh; số pass/fail thật lấy ở B4) | `cd backend && npm test` |
 | Frontend `npm run check` | 5 script: steps, runlog, report, searchtags, caseorder. **Đang ĐỎ**: `report.check.mjs` fail ở assert "ảnh có URL thì nhúng thẳng" (dòng 67) – lỗi có sẵn, không phải do tài liệu | `cd frontend && npm run check` |
-| View frontend | **13** file | `ls frontend/src/views` |
+| View frontend | **14** file | `ls frontend/src/views` |
 | Route frontend | **17** route có `path` (+ 2 route layout; 19 phần tử `<Route>`) | `frontend/src/routes/AppRoutes.jsx` |
 | Sơ đồ có sẵn | **7** file HTML trong `docs/diagrams/` (chỉ nhánh front-end) + `docs/architecture/diagram.mmd`, `data-flow-capstone.drawio`, `context-and-sequence-diagram.html` | |
 | Commit SUT dùng để đối chiếu | `b17d855` | `docs/testing/sut-reference.md` |
